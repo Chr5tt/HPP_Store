@@ -1,0 +1,200 @@
+### Buka file ini di VS Code dengan ekstensi "REST Client" (humao.rest-client), lalu klik "Send Request".
+@host = http://localhost:3000
+@token = ISI_TOKEN_DARI_RESPONS_LOGIN
+
+### Cek server
+GET {{host}}/api/health
+
+### ---------- AUTH ----------
+### Login Admin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@warungku.id", "password": "Admin12345" }
+
+### Login User (setelah npm run seed:demo)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "siti@warung.com", "password": "Siti12345" }
+
+### Daftar akun User baru
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "name": "Rina Lestari", "email": "rina@mail.com", "password": "Rahasia123", "store_name": "Warung Rina" }
+
+### Info akun yang sedang login
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Ganti password
+POST {{host}}/api/auth/change-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "current_password": "Siti12345", "new_password": "PasswordBaru99", "confirm_password": "PasswordBaru99" }
+
+### Logout
+POST {{host}}/api/auth/logout
+Authorization: Bearer {{token}}
+
+### ---------- USER (pemilik warung) ----------
+### Dashboard
+GET {{host}}/api/dashboard
+Authorization: Bearer {{token}}
+
+### Hitung HPP tanpa menyimpan
+POST {{host}}/api/hpp/calculate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "portions": 10,
+  "selling_price": 15000,
+  "items": [
+    { "kind": "bahan", "name": "Beras 500g", "amount": 6000 },
+    { "kind": "bahan", "name": "Telur 10 butir", "amount": 20000 },
+    { "kind": "bahan", "name": "Bumbu-bumbu", "amount": 8000 },
+    { "kind": "biaya", "name": "Gas & Listrik", "amount": 5000 },
+    { "kind": "biaya", "name": "Tenaga Kerja", "amount": 10000 },
+    { "kind": "biaya", "name": "Kemasan", "amount": 3000 }
+  ]
+}
+
+### Simpan produk baru
+POST {{host}}/api/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Nasi Goreng Spesial", "emoji": "🍜", "category_id": 1,
+  "portions": 10, "selling_price": 15000,
+  "items": [
+    { "kind": "bahan", "name": "Beras 500g", "amount": 6000 },
+    { "kind": "biaya", "name": "Gas & Listrik", "amount": 5000 }
+  ]
+}
+
+### Daftar produk (filter: category_id, q, sort=newest|margin_desc|margin_asc|best_selling|name)
+GET {{host}}/api/products?sort=margin_desc
+Authorization: Bearer {{token}}
+
+### Detail produk
+GET {{host}}/api/products/1
+Authorization: Bearer {{token}}
+
+### Ubah produk (kirim data lengkap)
+PUT {{host}}/api/products/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Nasi Goreng Spesial", "emoji": "🍜", "category_id": 1,
+  "portions": 10, "selling_price": 18000,
+  "items": [ { "kind": "bahan", "name": "Beras 500g", "amount": 6000 }, { "kind": "biaya", "name": "Gas & Listrik", "amount": 5000 } ]
+}
+
+### Hapus produk (disembunyikan, riwayat penjualan tetap)
+DELETE {{host}}/api/products/1
+Authorization: Bearer {{token}}
+
+### Catat penjualan
+POST {{host}}/api/products/1/sales
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "quantity": 5 }
+
+### Riwayat penjualan
+GET {{host}}/api/sales
+Authorization: Bearer {{token}}
+
+### Ringkasan laporan
+GET {{host}}/api/reports/summary?months=6
+Authorization: Bearer {{token}}
+
+### Unduh laporan (format=pdf atau csv)
+GET {{host}}/api/reports/export?format=csv
+Authorization: Bearer {{token}}
+
+### Profil, toko, pengaturan
+GET {{host}}/api/profile
+Authorization: Bearer {{token}}
+
+###
+PUT {{host}}/api/store
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Warung Siti", "open_time": "07:30", "close_time": "21:00" }
+
+###
+PUT {{host}}/api/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "dark_mode": true, "notif_hpp": true }
+
+### Notifikasi
+GET {{host}}/api/notifications
+Authorization: Bearer {{token}}
+
+###
+POST {{host}}/api/notifications/read-all
+Authorization: Bearer {{token}}
+
+### ---------- ADMIN (pakai token Admin) ----------
+GET {{host}}/api/admin/stats
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/admin/users?role=user&status=active
+Authorization: Bearer {{token}}
+
+### Buat pengguna (kosongkan password agar dibuat otomatis)
+POST {{host}}/api/admin/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Karyawan Baru", "email": "baru@mail.com", "role": "user", "store_name": "Kantin Baru" }
+
+###
+PUT {{host}}/api/admin/users/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "disabled" }
+
+###
+POST {{host}}/api/admin/users/2/reset-password
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/admin/products?q=nasi
+Authorization: Bearer {{token}}
+
+###
+POST {{host}}/api/admin/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Dessert" }
+
+###
+POST {{host}}/api/admin/notifications/broadcast
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Pemeliharaan Sistem", "body": "Sistem libur singkat malam ini.", "type": "info" }
+
+###
+GET {{host}}/api/admin/audit-logs?action=auth.
+Authorization: Bearer {{token}}
+
+###
+PUT {{host}}/api/admin/app-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "registration_open": true, "contact_whatsapp": "0812-3456-7890" }
