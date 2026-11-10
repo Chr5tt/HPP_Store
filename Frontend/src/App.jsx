@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AuthWrapper from './AuthWrapper';
 
 const INITIAL_PRODUCTS = [
   { id: 1, sku: 'KOP-001', name: 'Kopi Susu Gula Aren', materialCost: 8000, overheadCost: 2000, desiredMargin: 50, stock: 25 },
@@ -16,6 +17,10 @@ const INITIAL_SALES = [
 ];
 
 export default function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    return localStorage.getItem('hpp_store_logged_in') === 'true';
+  });
+
   const [activeTab, setActiveTab] = useState('dashboard');
 
   const [products, setProducts] = useState(() => {
@@ -171,6 +176,19 @@ export default function App() {
     (p.sku && p.sku.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
+  // Jika belum login, tampilkan AuthWrapper di dalam container yang rapi di tengah layar
+  if (!isLoggedIn) {
+    return (
+      <AuthWrapper
+        onLoginSuccess={() => {
+          setIsLoggedIn(true);
+          localStorage.setItem('hpp_store_logged_in', 'true');
+        }}
+      />
+    );
+  }
+
+  // Jika sudah login, tampilkan Dashboard Utama
   return (
     <div className="min-h-screen bg-[#070B14] text-slate-100 flex flex-col md:flex-row font-sans">
 
@@ -200,8 +218,8 @@ export default function App() {
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${activeTab === item.id
-                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                    : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 border border-transparent'
+                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                  : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 border border-transparent'
                   }`}
               >
                 <span>{item.icon}</span>
@@ -211,7 +229,7 @@ export default function App() {
           </nav>
         </div>
 
-        <div className="p-4 border-t border-slate-800/80 hidden md:block">
+        <div className="p-4 border-t border-slate-800/80 hidden md:block space-y-3">
           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-xs font-bold text-emerald-400">
               HS
@@ -221,6 +239,15 @@ export default function App() {
               <p className="text-[10px] text-emerald-400">Mode: Front-End Lokal</p>
             </div>
           </div>
+          <button
+            onClick={() => {
+              setIsLoggedIn(false);
+              localStorage.removeItem('hpp_store_logged_in');
+            }}
+            className="w-full py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-xl text-xs font-medium transition cursor-pointer"
+          >
+            Logout / Keluar
+          </button>
         </div>
       </aside>
 
@@ -228,6 +255,7 @@ export default function App() {
       <main className="flex-1 p-5 md:p-8 overflow-y-auto">
         <div className="max-w-6xl mx-auto space-y-6">
 
+          {/* TAB 1: DASHBOARD OVERVIEW */}
           {activeTab === 'dashboard' && (
             <>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -253,6 +281,7 @@ export default function App() {
                 </div>
               </div>
 
+              {/* 4 Statistik Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-[#0B1120] border border-slate-800/80 rounded-2xl p-5">
                   <div className="flex justify-between items-start">
@@ -299,6 +328,7 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Grafik & Panel Peringatan Stok */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-8 bg-[#0B1120] border border-slate-800/80 rounded-2xl p-6 flex flex-col justify-between">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-8">
@@ -383,6 +413,7 @@ export default function App() {
             </>
           )}
 
+          {/* TAB 2: STOK & HPP BARANG */}
           {activeTab === 'inventory' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-4 bg-[#0B1120] p-6 rounded-2xl border border-slate-800/80">
@@ -489,6 +520,7 @@ export default function App() {
             </div>
           )}
 
+          {/* TAB 3: KASIR / PENJUALAN */}
           {activeTab === 'pos' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-8 bg-[#0B1120] p-6 rounded-2xl border border-slate-800/80">
@@ -550,6 +582,7 @@ export default function App() {
             </div>
           )}
 
+          {/* TAB 4: LAPORAN LABA RUGI */}
           {activeTab === 'report' && (
             <div className="bg-[#0B1120] p-6 rounded-2xl border border-slate-800/80">
               <h2 className="text-lg font-bold text-white mb-2">Laporan Laba Rugi Ringkas</h2>

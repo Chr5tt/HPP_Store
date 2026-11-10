@@ -1,1 +1,10 @@
 @import "tailwindcss";
+
+/* Memastikan body tidak menempel ke tepi layar dan punya latar gelap konsisten */
+body {
+    background-color: #070B14;
+    color: #f1f5f9;
+    margin: 0;
+    padding: 0;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+}
