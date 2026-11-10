@@ -1,0 +1,14 @@
+{
+  "name": "warungku-hpp-api",
+  "version": "1.0.0",
+  "description": "REST API WarungKu HPP: kalkulator harga pokok penjualan untuk UMKM kuliner, dengan peran Admin dan User.",
+  "private": true,
+  "main": "src/server.js",
+  "engines": { "node": ">=22.5.0" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "seed:demo": "node --disable-warning=ExperimentalWarning src/seed-demo.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+  }
+}
