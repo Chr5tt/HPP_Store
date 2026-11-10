@@ -176,7 +176,7 @@ export default function App() {
     (p.sku && p.sku.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  // Jika belum login, tampilkan AuthWrapper di dalam container yang rapi di tengah layar
+  // Jika belum login, tampilkan AuthWrapper
   if (!isLoggedIn) {
     return (
       <AuthWrapper
@@ -229,7 +229,8 @@ export default function App() {
           </nav>
         </div>
 
-        <div className="p-4 border-t border-slate-800/80 hidden md:block space-y-3">
+        {/* Bagian bawah sidebar (muncul di HP maupun PC) */}
+        <div className="p-4 border-t border-slate-800/80 space-y-3">
           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-xs font-bold text-emerald-400">
               HS
