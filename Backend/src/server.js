@@ -1,39 +1,21 @@
 'use strict';
-const { loadConfig } = require('./config');
-const { openDb } = require('./db');
-const { bootstrap } = require('./bootstrap');
+require('dotenv').config();
 const { createApp } = require('./app');
+const { sequelize } = require('./models');
+const { validateSchema } = require('./config/validateSchema');
 
-async function main() {
-  const config = loadConfig();
-  const db = openDb(config.dbPath);
-  const { createdAdmin } = await bootstrap(db, config);
-  const { server } = createApp({ db, config });
-
-  server.listen(config.port, config.host, () => {
-    console.log(`WarungKu HPP berjalan di http://${config.host === '0.0.0.0' ? 'localhost' : config.host}:${config.port} (${config.env})`);
-    if (createdAdmin) {
-      console.log('\nAkun admin pertama dibuat:');
-      console.log(`  Email   : ${createdAdmin.email}`);
-      console.log(`  Password: ${createdAdmin.password}${createdAdmin.generated ? '   (acak, catat sekarang, harus diganti saat login pertama)' : ''}`);
-      if (!createdAdmin.generated && !process.env.ADMIN_PASSWORD) console.log('  Ini password bawaan untuk development. Isi ADMIN_PASSWORD di .env sebelum production.');
-      console.log('');
-    }
+async function start() {
+  await sequelize.authenticate();
+  await validateSchema();
+  console.log(`MySQL terhubung: ${process.env.DB_NAME}@${process.env.DB_HOST || 'localhost'}`);
+  const app = await createApp();
+  const port = Number(process.env.PORT || 3000);
+  const host = process.env.HOST || '0.0.0.0';
+  const server = app.listen(port, host, () => {
+    console.log(`Express berjalan di http://${host}:${port}`);
+    console.log(`Apollo GraphQL: http://localhost:${port}/graphql`);
   });
-
-  const shutdown = (signal) => {
-    console.log(`\n${signal} diterima, menutup server...`);
-    server.close(() => {
-      try { db.close(); } catch { /* sudah tertutup */ }
-      process.exit(0);
-    });
-    setTimeout(() => process.exit(1), 10_000).unref();
-  };
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  const shutdown = async () => { server.close(async()=>{await app.locals.apollo.stop();await sequelize.close();process.exit(0);}); };
+  process.on('SIGINT',shutdown); process.on('SIGTERM',shutdown);
 }
-
-main().catch((err) => {
-  console.error('Gagal menjalankan server:', err);
-  process.exit(1);
-});
+start().catch(err=>{console.error('Gagal menjalankan backend:',err.message);process.exit(1);});

@@ -1,13 +1,4 @@
 'use strict';
-/**
- * Mesin perhitungan HPP. Semua nilai uang berupa bilangan bulat rupiah.
- *
- *   total HPP        = total bahan baku + total biaya tambahan
- *   HPP per porsi    = total HPP / jumlah porsi (dibulatkan ke rupiah terdekat)
- *   untung per porsi = harga jual - HPP per porsi
- *   margin           = untung per porsi / harga jual x 100   (satu angka desimal)
- */
-
 const MARGIN_LEVELS = { GOOD: 'good', FAIR: 'fair', LOW: 'low', LOSS: 'loss', UNKNOWN: 'unknown' };
 
 function marginLevel(margin) {

@@ -1,5 +1,4 @@
 'use strict';
-/** Pembuat PDF minimal (teks + garis, font Helvetica) tanpa dependensi. */
 
 const W = { ' ': 0.278, '.': 0.278, ',': 0.278, '%': 0.889, '-': 0.333, '+': 0.584, R: 0.722, p: 0.556, ':': 0.278, '/': 0.278 };
 const textWidth = (s, size) => {

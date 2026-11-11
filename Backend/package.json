@@ -1,14 +1,32 @@
 {
-  "name": "warungku-hpp-api",
+  "name": "hpp-store-api",
   "version": "1.0.0",
-  "description": "REST API WarungKu HPP: kalkulator harga pokok penjualan untuk UMKM kuliner, dengan peran Admin dan User.",
+  "description": "WarungKu HPP API - Express 5, MySQL2, Sequelize, Apollo GraphQL",
   "private": true,
   "main": "src/server.js",
-  "engines": { "node": ">=22.5.0" },
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning src/server.js",
-    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
-    "seed:demo": "node --disable-warning=ExperimentalWarning src/seed-demo.js",
-    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "bootstrap": "node src/bootstrap.js",
+    "seed:demo": "node src/seed-demo.js",
+    "test": "node --test test/mysql-smoke.test.js"
+  },
+  "dependencies": {
+    "@apollo/server": "^5.5.1",
+    "@as-integrations/express5": "^1.1.2",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "graphql": "^16.15.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.24.6",
+    "sequelize": "^6.37.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

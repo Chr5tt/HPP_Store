@@ -1,56 +1,21 @@
-"use strict";
-const { hashPassword, randomPassword } = require("./lib/security");
+'use strict';
+const { sequelize, Category, AppSetting, User, Store, UserSetting } = require('./models');
+const { hashPassword } = require('./lib/security');
 
-const DEFAULT_CATEGORIES = ["Makanan", "Minuman", "Snack"];
-
-const DEFAULT_APP_SETTINGS = {
-  registration_open: "1",
-  contact_whatsapp: "0812-3456-7890",
-  contact_email: "help@warungku.id",
-  contact_instagram: "@warungku.id",
-  contact_website: "warungku.id",
-};
-
-async function bootstrap(db, config) {
-  const catCount = db.prepare("SELECT COUNT(*) AS n FROM categories").get().n;
-  if (catCount === 0) {
-    const ins = db.prepare(
-      "INSERT INTO categories (name, sort_order) VALUES (?, ?)",
-    );
-    DEFAULT_CATEGORIES.forEach((name, i) => ins.run(name, i + 1));
+async function bootstrap() {
+  // Database harus sudah diimpor dari dump MySQL. Tidak menjalankan sync({alter:true})
+  // agar skema dan data yang sudah ada tidak tertimpa.
+  await sequelize.authenticate();
+  const defaults = ['Makanan','Minuman','Snack'];
+  for (let i=0;i<defaults.length;i++) await Category.findOrCreate({where:{name:defaults[i]},defaults:{is_active:true,sort_order:i+1}});
+  await AppSetting.findOrCreate({where:{key:'registration_open'},defaults:{value:'1'}});
+  const email=(process.env.ADMIN_EMAIL||'admin@warungku.id').toLowerCase();
+  let admin=await User.findOne({where:{email}});
+  if(!admin && process.env.ADMIN_PASSWORD){
+    admin=await User.create({name:process.env.ADMIN_NAME||'Administrator',email,phone:'',address:'',password_hash:await hashPassword(process.env.ADMIN_PASSWORD),role:'admin',status:'active',must_change_password:false,failed_attempts:0,created_at:new Date(),updated_at:new Date()});
+    await UserSetting.findOrCreate({where:{user_id:admin.id}});
   }
-
-  for (const [k, v] of Object.entries(DEFAULT_APP_SETTINGS)) {
-    db.prepare(
-      "INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)",
-    ).run(k, v);
-  }
-
-  const hasAdmin =
-    db.prepare(`SELECT COUNT(*) AS n FROM users WHERE role = 'admin'`).get().n >
-    0;
-  if (hasAdmin) return { createdAdmin: null };
-
-  let password = config.admin.password;
-  let generated = false;
-  if (!password) {
-    if (config.isProd) {
-      password = randomPassword(16);
-      generated = true;
-    } else {
-      password = "Admin12345";
-    }
-  }
-  const hash = await hashPassword(password);
-  const r = db
-    .prepare(
-      `INSERT INTO users (name, email, password_hash, role, must_change_password) VALUES (?,?,?,'admin',?)`,
-    )
-    .run(config.admin.name, config.admin.email, hash, generated ? 1 : 0);
-  db.prepare("INSERT INTO user_settings (user_id) VALUES (?)").run(
-    Number(r.lastInsertRowid),
-  );
-  return { createdAdmin: { email: config.admin.email, password, generated } };
+  return {admin};
 }
-
-module.exports = { bootstrap, DEFAULT_APP_SETTINGS };
+if(require.main===module) bootstrap().then(()=>{console.log('Bootstrap MySQL selesai.');return sequelize.close();}).catch(e=>{console.error(e);process.exit(1);});
+module.exports={bootstrap};
