@@ -54,9 +54,6 @@ function todayStartIso(tz) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - tz * 3600_000).toISOString();
 }
 
-/** Modifier SQLite untuk datetime(col, modifier), mis. "+7 hours". */
-const sqlOffset = (tz) => `${tz >= 0 ? '+' : '-'}${Math.abs(tz)} hours`;
-
 function formatDateId(iso, tz) {
   const d = shifted(tz, Date.parse(iso));
   return `${d.getUTCDate()} ${MONTHS_ID_LONG[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
@@ -64,5 +61,5 @@ function formatDateId(iso, tz) {
 
 module.exports = {
   MONTHS_ID, currentMonthKey, lastMonths, monthStartIso, nextMonthKey, prevMonthKey,
-  todayStartIso, sqlOffset, formatDateId,
+  todayStartIso, formatDateId,
 };

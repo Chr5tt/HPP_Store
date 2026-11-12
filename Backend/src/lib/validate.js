@@ -3,7 +3,7 @@ const { E } = require('./errors');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^[0-9+\-\s()]{6,20}$/;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 /**
  * Validasi objek terhadap skema sederhana.
@@ -44,13 +44,27 @@ function validate(input, schema, { partial = false, prefix = '' } = {}) {
           if (!PHONE_RE.test(val)) { errors[key] = 'Nomor telepon tidak valid.'; break; }
         } else if (rule.type === 'time') {
           if (!TIME_RE.test(val)) { errors[key] = `${label} harus berformat HH:MM.`; break; }
+          if (val.length === 5) val += ':00';
         }
         const min = rule.min ?? 1;
-        const max = rule.max ?? 255;
+        const max = rule.max ?? (rule.type === 'time' ? 8 : 255);
         if (val.length < min) { errors[key] = `${label} minimal ${min} karakter.`; break; }
         if (val.length > max) { errors[key] = `${label} maksimal ${max} karakter.`; break; }
         if (rule.pattern && !rule.pattern.test(val)) { errors[key] = `${label} tidak valid.`; break; }
         out[field] = val;
+        break;
+      }
+      case 'number':
+      case 'money': {
+        let n = val;
+        if (typeof n === 'string' && n.trim() !== '') n = Number(n.trim());
+        if (typeof n !== 'number' || !Number.isFinite(n)) { errors[key] = `${label} harus berupa angka.`; break; }
+        if (rule.type === 'money') n = Math.round(n);
+        const min = rule.type === 'money' ? Math.max(0, rule.min ?? 0) : rule.min;
+        const max = rule.max ?? (rule.type === 'money' ? 1e13 : undefined);
+        if (min !== undefined && n < min) { errors[key] = `${label} minimal ${min}.`; break; }
+        if (max !== undefined && n > max) { errors[key] = `${label} maksimal ${max}.`; break; }
+        out[field] = n;
         break;
       }
       case 'int': {

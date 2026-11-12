@@ -2,6 +2,9 @@
 const { Session, User } = require('../models');
 const { hashToken, parseCookies } = require('../lib/security');
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const fail = (res, status, code, message) => res.status(status).json({ error: { code, message } });
+
 async function optionalAuth(req, res, next) {
   try {
     const header = req.headers.authorization || '';
@@ -24,15 +27,25 @@ async function optionalAuth(req, res, next) {
   } catch (error) { next(error); }
 }
 
+/** Sesi berbasis cookie wajib mengirim X-Requested-With pada metode yang mengubah data. */
+const csrfBlocked = (req) => Boolean(
+  req.sessionToken && req.headers.cookie && !req.headers.authorization
+  && !SAFE_METHODS.has(req.method) && req.headers['x-requested-with'] !== 'XMLHttpRequest',
+);
+
 function requireAuth(req, res, next) {
-  if (!req.user) return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Silakan login terlebih dahulu.' } });
-  if (req.sessionToken && req.headers.cookie && !req.headers.authorization && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers['x-requested-with'] !== 'XMLHttpRequest') {
-    return res.status(403).json({ error: { code: 'CSRF', message: 'Permintaan ditolak (verifikasi CSRF gagal).' } });
-  }
+  if (!req.user) return fail(res, 401, 'UNAUTHORIZED', 'Silakan login terlebih dahulu.');
+  if (csrfBlocked(req)) return fail(res, 403, 'CSRF', 'Permintaan ditolak (verifikasi CSRF gagal).');
   next();
 }
+
 function requireRole(...roles) {
-  return (req, res, next) => !req.user ? res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Silakan login.' } })
-    : !roles.includes(req.user.role) ? res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Akses tidak diizinkan.' } }) : next();
+  return (req, res, next) => {
+    if (!req.user) return fail(res, 401, 'UNAUTHORIZED', 'Silakan login terlebih dahulu.');
+    if (!roles.includes(req.user.role)) return fail(res, 403, 'FORBIDDEN', 'Akses tidak diizinkan.');
+    if (csrfBlocked(req)) return fail(res, 403, 'CSRF', 'Permintaan ditolak (verifikasi CSRF gagal).');
+    next();
+  };
 }
+
 module.exports = { optionalAuth, requireAuth, requireRole };

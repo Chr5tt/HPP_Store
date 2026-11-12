@@ -3,11 +3,12 @@ const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
 const common = { timestamps: false, freezeTableName: true };
-const id = { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true };
-const date = { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW };
+// Fungsi pabrik: Sequelize memodifikasi objek atribut, jadi objek yang dipakai ulang membuat atribut saling menimpa.
+const id = () => ({ type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true });
+const date = () => ({ type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW });
 
 const User = sequelize.define('User', {
-  id, name: { type: DataTypes.STRING(191), allowNull: false },
+  id: id(), name: { type: DataTypes.STRING(191), allowNull: false },
   email: { type: DataTypes.STRING(191), allowNull: false, unique: true },
   phone: { type: DataTypes.STRING(50), allowNull: false, defaultValue: '' },
   address: { type: DataTypes.STRING(500), allowNull: false, defaultValue: '' },
@@ -17,18 +18,18 @@ const User = sequelize.define('User', {
   must_change_password: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   failed_attempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   locked_until: DataTypes.DATE, last_login_at: DataTypes.DATE,
-  created_at: date, updated_at: date,
+  created_at: date(), updated_at: date(),
 }, { ...common, tableName: 'users' });
 
 const Session = sequelize.define('Session', {
-  id, user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  id: id(), user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   token_hash: { type: DataTypes.STRING(255), allowNull: false, unique: true },
   expires_at: { type: DataTypes.DATE, allowNull: false }, ip: DataTypes.STRING(64),
-  user_agent: DataTypes.STRING(500), revoked_at: DataTypes.DATE, created_at: date,
+  user_agent: DataTypes.STRING(500), revoked_at: DataTypes.DATE, created_at: date(),
 }, { ...common, tableName: 'sessions' });
 
 const Store = sequelize.define('Store', {
-  id, user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, unique: true },
+  id: id(), user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, unique: true },
   name: { type: DataTypes.STRING(191), allowNull: false },
   open_time: { type: DataTypes.TIME, allowNull: false, defaultValue: '08:00:00' },
   close_time: { type: DataTypes.TIME, allowNull: false, defaultValue: '21:00:00' },
@@ -44,49 +45,49 @@ const UserSetting = sequelize.define('UserSetting', {
 }, { ...common, tableName: 'user_settings' });
 
 const Category = sequelize.define('Category', {
-  id, name: { type: DataTypes.STRING(191), allowNull: false, unique: true },
+  id: id(), name: { type: DataTypes.STRING(191), allowNull: false, unique: true },
   is_active: { type: DataTypes.BOOLEAN, defaultValue: true }, sort_order: { type: DataTypes.INTEGER, defaultValue: 0 },
 }, { ...common, tableName: 'categories' });
 
 const Product = sequelize.define('Product', {
-  id, user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false }, category_id: DataTypes.INTEGER.UNSIGNED,
+  id: id(), user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false }, category_id: DataTypes.INTEGER.UNSIGNED,
   name: { type: DataTypes.STRING(191), allowNull: false }, emoji: { type: DataTypes.STRING(32), defaultValue: '🍽️' },
   portions: { type: DataTypes.INTEGER, allowNull: false }, selling_price: { type: DataTypes.BIGINT, allowNull: false },
   total_bahan: { type: DataTypes.BIGINT, defaultValue: 0 }, total_biaya: { type: DataTypes.BIGINT, defaultValue: 0 },
   hpp_total: { type: DataTypes.BIGINT, defaultValue: 0 }, hpp_per_portion: { type: DataTypes.BIGINT, defaultValue: 0 },
   profit_per_portion: { type: DataTypes.BIGINT, defaultValue: 0 }, margin_percent: DataTypes.DOUBLE,
-  deleted_at: DataTypes.DATE, created_at: date, updated_at: date,
+  deleted_at: DataTypes.DATE, created_at: date(), updated_at: date(),
 }, { ...common, tableName: 'products' });
 
 const ProductCost = sequelize.define('ProductCost', {
-  id, product_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  id: id(), product_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   kind: { type: DataTypes.ENUM('bahan', 'biaya'), allowNull: false },
   name: { type: DataTypes.STRING(191), allowNull: false }, emoji: { type: DataTypes.STRING(32), defaultValue: '' },
   amount: { type: DataTypes.BIGINT, allowNull: false, defaultValue: 0 }, sort_order: { type: DataTypes.INTEGER, defaultValue: 0 },
 }, { ...common, tableName: 'product_costs' });
 
 const HppHistory = sequelize.define('HppHistory', {
-  id, product_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  id: id(), product_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   hpp_per_portion: { type: DataTypes.BIGINT, allowNull: false }, selling_price: { type: DataTypes.BIGINT, allowNull: false },
-  margin_percent: DataTypes.DOUBLE, created_at: date,
+  margin_percent: DataTypes.DOUBLE, created_at: date(),
 }, { ...common, tableName: 'hpp_history' });
 
 const Sale = sequelize.define('Sale', {
-  id, user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false }, product_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  id: id(), user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false }, product_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   quantity: { type: DataTypes.INTEGER, allowNull: false }, unit_price: { type: DataTypes.BIGINT, allowNull: false },
-  unit_hpp: { type: DataTypes.BIGINT, allowNull: false }, sold_at: { type: DataTypes.DATE, allowNull: false }, created_at: date,
+  unit_hpp: { type: DataTypes.BIGINT, allowNull: false }, sold_at: { type: DataTypes.DATE, allowNull: false }, created_at: date(),
 }, { ...common, tableName: 'sales' });
 
 const Notification = sequelize.define('Notification', {
-  id, user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false }, type: { type: DataTypes.STRING(30), defaultValue: 'info' },
+  id: id(), user_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false }, type: { type: DataTypes.STRING(30), defaultValue: 'info' },
   icon: { type: DataTypes.STRING(32), defaultValue: '🔔' }, color: { type: DataTypes.STRING(32), defaultValue: 'orange' },
   title: { type: DataTypes.STRING(191), allowNull: false }, body: { type: DataTypes.TEXT, allowNull: false },
-  is_read: { type: DataTypes.BOOLEAN, defaultValue: false }, created_at: date,
+  is_read: { type: DataTypes.BOOLEAN, defaultValue: false }, created_at: date(),
 }, { ...common, tableName: 'notifications' });
 
 const AuditLog = sequelize.define('AuditLog', {
-  id, user_id: DataTypes.INTEGER.UNSIGNED, actor_email: DataTypes.STRING(191), action: { type: DataTypes.STRING(191), allowNull: false },
-  entity: DataTypes.STRING(191), entity_id: DataTypes.INTEGER, ip: DataTypes.STRING(64), meta: DataTypes.TEXT('long'), created_at: date,
+  id: id(), user_id: DataTypes.INTEGER.UNSIGNED, actor_email: DataTypes.STRING(191), action: { type: DataTypes.STRING(191), allowNull: false },
+  entity: DataTypes.STRING(191), entity_id: DataTypes.INTEGER, ip: DataTypes.STRING(64), meta: DataTypes.TEXT('long'), created_at: date(),
 }, { ...common, tableName: 'audit_logs' });
 
 const AppSetting = sequelize.define('AppSetting', {

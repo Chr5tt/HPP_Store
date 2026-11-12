@@ -6,7 +6,7 @@
 GET {{host}}/api/health
 
 ### ---------- AUTH ----------
-### Login Admin
+### Login Admin (password sesuai ADMIN_PASSWORD di .env)
 POST {{host}}/api/auth/login
 Content-Type: application/json
 

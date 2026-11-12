@@ -12,7 +12,7 @@
     "dev": "nodemon src/server.js",
     "bootstrap": "node src/bootstrap.js",
     "seed:demo": "node src/seed-demo.js",
-    "test": "node --test test/mysql-smoke.test.js"
+    "test": "node --test"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",

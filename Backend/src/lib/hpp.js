@@ -1,4 +1,5 @@
 'use strict';
+const { check } = require('./validate');
 const MARGIN_LEVELS = { GOOD: 'good', FAIR: 'fair', LOW: 'low', LOSS: 'loss', UNKNOWN: 'unknown' };
 
 function marginLevel(margin) {
@@ -42,4 +43,27 @@ function calculate({ portions, items, selling_price = 0, target_margin = 50 }) {
   };
 }
 
-module.exports = { calculate, marginLevel, MARGIN_LEVELS };
+// Skema masukan bersama untuk REST dan GraphQL.
+const calcItemSchema = {
+  kind: { type: 'enum', values: ['bahan', 'biaya'], required: true, label: 'Jenis' },
+  amount: { type: 'money', required: true, label: 'Nominal' },
+};
+const productItemSchema = {
+  ...calcItemSchema,
+  name: { type: 'string', required: true, max: 191, label: 'Nama item' },
+  emoji: { type: 'string', allowEmpty: true, max: 32, label: 'Emoji' },
+};
+const calcSchema = {
+  portions: { type: 'int', required: true, min: 1, max: 1_000_000, label: 'Jumlah porsi' },
+  items: { type: 'array', required: true, max: 200, of: calcItemSchema, label: 'Daftar biaya' },
+  selling_price: { type: 'money', label: 'Harga jual' },
+  target_margin: { type: 'number', label: 'Target margin' },
+};
+
+/** Validasi masukan kalkulasi HPP dan kembalikan hasil perhitungannya. */
+function calculateChecked(input) {
+  const v = check(input, calcSchema);
+  return calculate({ portions: v.portions, items: v.items, selling_price: v.selling_price ?? 0, target_margin: v.target_margin ?? 50 });
+}
+
+module.exports = { calculate, calculateChecked, marginLevel, MARGIN_LEVELS, productItemSchema, calcSchema };

@@ -1,7 +1,8 @@
 'use strict';
-const { GraphQLScalarType, Kind } = require('graphql');
+const { GraphQLScalarType, GraphQLError, Kind } = require('graphql');
 const { User, Category, Product, ProductCost, HppHistory, Sale, Store, UserSetting } = require('../models');
-const { calculate } = require('../lib/hpp');
+const { calculateChecked } = require('../lib/hpp');
+const { HttpError } = require('../lib/errors');
 
 const typeDefs = `
   scalar JSON
@@ -32,17 +33,30 @@ const JSONScalar = new GraphQLScalarType({
   parseValue: v => v,
   parseLiteral(ast) { return parseJsonLiteral(ast); }
 });
+const requireUser = (ctx) => {
+  if (!ctx.user) throw new GraphQLError('Silakan login terlebih dahulu.', { extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } } });
+  return ctx.user;
+};
+const iso = (v) => (v ? new Date(v).toISOString() : null);
 const resolvers = {
+  HppHistory: { created_at: (o) => iso(o.created_at) },
+  Sale: { sold_at: (o) => iso(o.sold_at) },
   JSON: JSONScalar,
   Query: {
     me: (_,__,ctx) => ctx.user ? ctx.user : null,
-    categories: (_,__,ctx) => { if(!ctx.user) throw new Error('UNAUTHORIZED'); return Category.findAll({where:{is_active:true},order:[['sort_order','ASC']]}); },
-    products: (_,__,ctx) => { if(!ctx.user) throw new Error('UNAUTHORIZED'); const where={deleted_at:null}; if(ctx.user.role==='user')where.user_id=ctx.user.id; return Product.findAll({where,include:[{model:Category,as:'category'},{model:ProductCost,as:'items'},{model:HppHistory,as:'history'}],order:[['created_at','DESC']]}); },
-    product: (_, {id},ctx) => { if(!ctx.user) throw new Error('UNAUTHORIZED'); const where={id,deleted_at:null};if(ctx.user.role==='user')where.user_id=ctx.user.id;return Product.findOne({where,include:[{model:Category,as:'category'},{model:ProductCost,as:'items'},{model:HppHistory,as:'history'}]}); },
-    sales: (_,__,ctx) => { if(!ctx.user) throw new Error('UNAUTHORIZED'); if(ctx.user.role==='admin')return Sale.findAll({include:[{model:Product,as:'product'}],order:[['sold_at','DESC']],limit:200});return Sale.findAll({where:{user_id:ctx.user.id},include:[{model:Product,as:'product'}],order:[['sold_at','DESC']],limit:200}); },
-    store: (_,__,ctx) => { if(!ctx.user) throw new Error('UNAUTHORIZED'); return Store.findOne({where:{user_id:ctx.user.id}}); },
-    settings: (_,__,ctx) => { if(!ctx.user) throw new Error('UNAUTHORIZED'); return UserSetting.findByPk(ctx.user.id); },
+    categories: (_,__,ctx) => { requireUser(ctx); return Category.findAll({where:{is_active:true},order:[['sort_order','ASC']]}); },
+    products: (_,__,ctx) => { requireUser(ctx); const where={deleted_at:null}; if(ctx.user.role==='user')where.user_id=ctx.user.id; return Product.findAll({where,include:[{model:Category,as:'category'},{model:ProductCost,as:'items'},{model:HppHistory,as:'history'}],order:[['created_at','DESC']]}); },
+    product: (_, {id},ctx) => { requireUser(ctx); const where={id,deleted_at:null};if(ctx.user.role==='user')where.user_id=ctx.user.id;return Product.findOne({where,include:[{model:Category,as:'category'},{model:ProductCost,as:'items'},{model:HppHistory,as:'history'}]}); },
+    sales: (_,__,ctx) => { requireUser(ctx); if(ctx.user.role==='admin')return Sale.findAll({include:[{model:Product,as:'product'}],order:[['sold_at','DESC']],limit:200});return Sale.findAll({where:{user_id:ctx.user.id},include:[{model:Product,as:'product'}],order:[['sold_at','DESC']],limit:200}); },
+    store: (_,__,ctx) => { requireUser(ctx); return Store.findOne({where:{user_id:ctx.user.id}}); },
+    settings: (_,__,ctx) => { requireUser(ctx); return UserSetting.findByPk(ctx.user.id); },
   },
-  Mutation: { calculateHpp: (_,args) => calculate(args) },
+  Mutation: {
+    calculateHpp: (_,args,ctx) => {
+      requireUser(ctx);
+      try { return calculateChecked(args); }
+      catch (e) { if (e instanceof HttpError) throw new GraphQLError(e.message, { extensions: { code: 'BAD_USER_INPUT', details: e.details } }); throw e; }
+    },
+  },
 };
 module.exports = { typeDefs, resolvers };

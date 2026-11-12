@@ -1,4 +1,6 @@
 'use strict';
+process.env.DB_NAME ||= 'hpp_test';
+process.env.DB_USER ||= 'root';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { calculate } = require('../src/lib/hpp');
@@ -20,4 +22,19 @@ test('GraphQL schema dapat diparse oleh Apollo/GraphQL', () => {
   const { buildSchema } = require('graphql');
   const { typeDefs } = require('../src/graphql/schema');
   assert.ok(buildSchema(typeDefs));
+});
+test('setiap atribut model dipetakan ke kolom bernama sama (tidak ada atribut yang berbagi kolom)', () => {
+  for (const model of Object.values(models.sequelize.models)) {
+    const cols = Object.entries(model.rawAttributes).map(([name, a]) => [name, a.field || name]);
+    for (const [name, col] of cols) assert.equal(col, name, `${model.getTableName()}.${name} salah dipetakan ke ${col}`);
+    assert.equal(new Set(cols.map((c) => c[1])).size, cols.length, `${model.getTableName()} punya kolom ganda`);
+  }
+});
+test('hash bcrypt dari backend lama tetap bisa dipakai login', async () => {
+  const bcrypt = require('bcryptjs');
+  const { verifyPassword, needsRehash } = require('../src/lib/security');
+  const old = await bcrypt.hash('Rahasia123', 4);
+  assert.equal(await verifyPassword('Rahasia123', old), true);
+  assert.equal(await verifyPassword('salah', old), false);
+  assert.equal(needsRehash(old), true);
 });

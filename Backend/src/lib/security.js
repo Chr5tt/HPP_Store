@@ -1,6 +1,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
+const bcrypt = require('bcryptjs');
 
 const scrypt = promisify(crypto.scrypt);
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
@@ -13,6 +14,8 @@ async function hashPassword(password) {
 
 async function verifyPassword(password, stored) {
   try {
+    // Hash lama dari backend sebelumnya (bcrypt) tetap bisa dipakai login.
+    if (/^\$2[aby]\$/.test(String(stored))) return await bcrypt.compare(password, String(stored));
     const [scheme, N, r, p, saltB64, keyB64] = String(stored).split('$');
     if (scheme !== 'scrypt') return false;
     const expected = Buffer.from(keyB64, 'base64');
@@ -24,6 +27,8 @@ async function verifyPassword(password, stored) {
     return false;
   }
 }
+
+const needsRehash = (stored) => !String(stored).startsWith('scrypt$');
 
 // Hash tiruan untuk menyamakan waktu respons saat email tidak ditemukan.
 let dummyHashPromise = null;
@@ -94,6 +99,6 @@ function parseCookies(req) {
 }
 
 module.exports = {
-  hashPassword, verifyPassword, dummyVerify, newToken, hashToken,
+  hashPassword, verifyPassword, needsRehash, dummyVerify, newToken, hashToken,
   randomPassword, RateLimiter, parseCookies,
 };
