@@ -39,13 +39,4 @@ function requireAuth(req, res, next) {
   next();
 }
 
-function requireRole(...roles) {
-  return (req, res, next) => {
-    if (!req.user) return fail(res, 401, 'UNAUTHORIZED', 'Silakan login terlebih dahulu.');
-    if (!roles.includes(req.user.role)) return fail(res, 403, 'FORBIDDEN', 'Akses tidak diizinkan.');
-    if (csrfBlocked(req)) return fail(res, 403, 'CSRF', 'Permintaan ditolak (verifikasi CSRF gagal).');
-    next();
-  };
-}
-
-module.exports = { optionalAuth, requireAuth, requireRole };
+module.exports = { optionalAuth, requireAuth, csrfBlocked, fail };
