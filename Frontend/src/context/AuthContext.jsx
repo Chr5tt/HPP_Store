@@ -1,0 +1,64 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { authApi, tokenStore } from '../services/api';
+
+const AuthContext = createContext(null);
+const EMPTY = { user: null, store: null, settings: null, unread: 0 };
+
+export function AuthProvider({ children }) {
+  const [state, setState] = useState(EMPTY);
+  const [loading, setLoading] = useState(Boolean(tokenStore.get()));
+
+  const refresh = useCallback(async () => {
+    try {
+      const d = await authApi.me();
+      setState({ user: d.user, store: d.store, settings: d.settings, unread: d.unread_notifications });
+    } catch {
+      tokenStore.clear();
+      setState(EMPTY);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Identitas fungsi harus stabil dan tidak mengubah state bila nilainya sama,
+  // supaya useEffect([setUnread]) di halaman Notifikasi tidak berulang tanpa henti.
+  const setUnread = useCallback((n) => setState((s) => (s.unread === n ? s : { ...s, unread: n })), []);
+
+  useEffect(() => { if (tokenStore.get()) refresh(); }, [refresh]);
+
+  useEffect(() => {
+    const onExpired = () => setState(EMPTY);
+    window.addEventListener('auth:expired', onExpired);
+    return () => window.removeEventListener('auth:expired', onExpired);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-bs-theme', state.settings?.dark_mode ? 'dark' : 'light');
+  }, [state.settings]);
+
+  const value = useMemo(() => ({
+    ...state,
+    loading,
+    refresh,
+    setUnread,
+    async login(email, password) {
+      const r = await authApi.login({ email, password });
+      tokenStore.set(r.token);
+      await refresh();
+    },
+    async register(body) {
+      const r = await authApi.register(body);
+      tokenStore.set(r.token);
+      await refresh();
+    },
+    async logout() {
+      try { await authApi.logout(); } catch { /* sesi mungkin sudah habis */ }
+      tokenStore.clear();
+      setState(EMPTY);
+    },
+  }), [state, loading, refresh, setUnread]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export const useAuth = () => useContext(AuthContext);
