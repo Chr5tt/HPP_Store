@@ -8,12 +8,13 @@ Disusun untuk memenuhi tugas proyek mata kuliah Perancangan Web Berbasis Platfor
 
 **Disusun oleh:**
 
+| **Nama** | **NIM** |
 |:---:|:---:|
-| **Christian Lombu**                    | **2532076** |
-| **Yondiakses Ferdi Tampubolon**        | **2532079** |
-| **Mhd Aidil Fitra**                    | **2532033** |
+| **Christian Lombu** | **2532076** |
+| **Yondiakses Ferdi Tampubolon** | **2532079** |
+| **Mhd Aidil Fitra** | **2532033** |
 | **Pieter Vachrelio Immanuel Nicolaas** | **2532060** |
-| M.Farhan Hidayat                       | 2532041     |
+| M.Farhan Hidayat | 2532041 |
 
 Dosen Pengampu / Pembimbing:
 
