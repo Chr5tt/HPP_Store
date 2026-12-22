@@ -8,6 +8,7 @@ Disusun untuk memenuhi tugas proyek mata kuliah Perancangan Web Berbasis Platfor
 
 **Disusun oleh:**
 
+|:---:|:---:|
 | **Christian Lombu**                    | **2532076** |
 | **Yondiakses Ferdi Tampubolon**        | **2532079** |
 | **Mhd Aidil Fitra**                    | **2532033** |
