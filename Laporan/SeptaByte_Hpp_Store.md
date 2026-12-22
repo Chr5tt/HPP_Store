@@ -50,11 +50,15 @@ UNIVERSITAS INTERNASIONAL BATAM**
 
 ---
 
-**ANALISIS KEBUTUHAN SISTEM**
+<div align="center">
+
+# ANALISIS KEBUTUHAN SISTEM
 
 **WarungKu HPP – Sistem Perhitungan HPP, Stok, dan Penjualan untuk Warung**
 
 *Dokumen Analisis Kebutuhan untuk Pengembangan Sistem Informasi*
+
+</div>
 
 # 1. Identitas Proyek
 
