@@ -1,6 +1,1 @@
-<resources>
-  <color name="splashscreen_background">#FFFFFF</color>
-  <color name="iconBackground">#172B25</color>
-  <color name="colorPrimary">#023c69</color>
-  <color name="activityBackground">#172B25</color>
-</resources>
+<resources><color name="green">#0B6B45</color><color name="header">#0A5537</color><color name="orange">#F7901E</color><color name="bg">#F5F9F6</color><color name="surface">#FFFFFF</color><color name="text">#13241C</color><color name="muted">#6B7C73</color><color name="soft">#E3F3EA</color><color name="softOrange">#FFF0DD</color><color name="line">#E3EBE6</color><color name="danger">#C63D3D</color><color name="onGreen">#FFFFFF</color><color name="launcher">#FFF8EC</color><color name="panel">#F1F6EA</color><color name="dangerBg">#FBE4E4</color><color name="blueBg">#E4ECF8</color><color name="blueFg">#3B6FC4</color><color name="purpleBg">#EFE6FA</color><color name="purpleFg">#7C4DCC</color><color name="greenBg">#DDF1E5</color><color name="orangeBg">#FFEBD6</color><color name="barMid">#8EA2DD</color><color name="onHeader">#FFFFFF</color><color name="navIndicator">#2F8F66</color><color name="navOff">#A9D4C1</color><color name="redBtn">#D64545</color><color name="white">#FFFFFF</color></resources>

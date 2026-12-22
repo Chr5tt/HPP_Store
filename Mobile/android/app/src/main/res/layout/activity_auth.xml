@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@color/surface">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<FrameLayout android:id="@+id/hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_hero">
+<View android:layout_width="200dp" android:layout_height="200dp" android:layout_gravity="top|end" android:layout_marginTop="-70dp" android:layout_marginEnd="-60dp" android:background="@drawable/bg_circle_soft"/>
+<View android:layout_width="120dp" android:layout_height="120dp" android:layout_gravity="bottom|start" android:layout_marginBottom="-30dp" android:layout_marginStart="-30dp" android:background="@drawable/bg_circle_soft"/>
+<LinearLayout android:id="@+id/heroBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:paddingHorizontal="24dp" android:paddingTop="28dp" android:paddingBottom="40dp"/>
+</FrameLayout>
+<LinearLayout android:id="@+id/body" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="24dp" android:paddingBottom="28dp"/>
+</LinearLayout></ScrollView>

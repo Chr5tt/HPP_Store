@@ -1,0 +1,8 @@
+<resources><style name="Theme.WarungKu" parent="Theme.Material3.DayNight.NoActionBar">
+<item name="colorPrimary">@color/green</item><item name="colorOnPrimary">@color/onGreen</item>
+<item name="colorSecondaryContainer">@color/soft</item><item name="colorSurface">@color/surface</item>
+<item name="colorOnSurface">@color/text</item><item name="colorOutline">@color/line</item>
+<item name="android:colorBackground">@color/bg</item><item name="android:statusBarColor">@color/header</item><item name="android:navigationBarColor">@color/header</item><item name="android:windowAnimationStyle">@style/Anim.Page</item>
+<item name="android:windowLightStatusBar">false</item></style><style name="Anim.Page" parent="@android:style/Animation.Activity"><item name="android:activityOpenEnterAnimation">@anim/page_in</item><item name="android:activityOpenExitAnimation">@anim/page_out</item><item name="android:activityCloseEnterAnimation">@anim/page_back_in</item><item name="android:activityCloseExitAnimation">@anim/page_back_out</item></style>
+<style name="NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator"><item name="android:height">30dp</item><item name="android:width">56dp</item></style>
+<style name="NavOverlay" parent="ThemeOverlay.Material3"><item name="colorSecondaryContainer">@color/navIndicator</item></style></resources>
