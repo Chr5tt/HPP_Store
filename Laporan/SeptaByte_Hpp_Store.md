@@ -8,8 +8,6 @@ Disusun untuk memenuhi tugas proyek mata kuliah Perancangan Web Berbasis Platfor
 
 **Disusun oleh:**
 
-**Disusun oleh:**
-
 <table align="center">
   <tbody>
     <tr>
