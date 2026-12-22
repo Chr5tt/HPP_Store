@@ -1,4 +1,6 @@
-**LAPORAN PROYEK SEMESTER III**
+<div align="center">
+
+# LAPORAN PROYEK SEMESTER III
 
 **WARUNGKU HPP: SISTEM PERHITUNGAN HPP, STOK, DAN PENJUALAN BERBASIS WEB DAN MOBILE UNTUK WARUNG**
 
@@ -7,7 +9,6 @@ Disusun untuk memenuhi tugas proyek mata kuliah Perancangan Web Berbasis Platfor
 **Disusun oleh:**
 
 | **Christian Lombu**                    | **2532076** |
-|----------------------------------------|-------------|
 | **Yondiakses Ferdi Tampubolon**        | **2532079** |
 | **Mhd Aidil Fitra**                    | **2532033** |
 | **Pieter Vachrelio Immanuel Nicolaas** | **2532060** |
@@ -24,6 +25,8 @@ FAKULTAS ILMU KOMPUTER
 UNIVERSITAS INTERNASIONAL BATAM**
 
 **SEMESTER GANJIL TAHUN AKADEMIK 2026/2027**
+
+</div>
 
 ---
 
