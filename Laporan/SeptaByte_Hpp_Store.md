@@ -27,7 +27,7 @@ Disusun untuk memenuhi tugas proyek mata kuliah Perancangan Web Berbasis Platfor
       <td align="left"><strong>2532060</strong></td>
     </tr>
     <tr>
-      <td align="left">M.Farhan Hidayat</td>
+      <td align="left"><strong>M. Farhan Hidayat</strong></td>
       <td align="left">2532041</td>
     </tr>
   </tbody>
