@@ -1,11 +1,12 @@
 'use strict';
 const { Op, QueryTypes } = require('sequelize');
-const { User, Session, Store, UserSetting, Product, AuditLog, AppSetting, sequelize } = require('../models');
+const { User, Session, Store, UserSetting, Product, ProductCost, HppHistory, Sale, Notification, AuditLog, AppSetting, PasswordReset, DeletedUser, sequelize } = require('../models');
 const { hashPassword, randomPassword } = require('../lib/security');
 const { check, checkPasswordPolicy, likePattern } = require('../lib/validate');
 const { E, HttpError } = require('../lib/errors');
 const { safeUser, audit, idParam } = require('../lib/http');
 const { salesTotals } = require('../lib/stats');
+const { closeUser } = require('../lib/realtime');
 
 const userSchema = {
   name: { type: 'string', min: 2, max: 191, label: 'Nama' },
@@ -49,6 +50,14 @@ async function getUser(req, res) {
  * Data diagram dashboard admin: omzet harian seluruh toko dan produk terlaris.
  * tz = selisih menit zona waktu klien dari UTC (WIB = 420), supaya batas hari sesuai waktu klien.
  */
+/** Dashboard admin versi baru: ?range=7d|30d|3m|1y&tz= (gabungan seluruh toko). */
+async function dashboardOverview(req, res) {
+  const { buildOverview, adminActivity } = require('../lib/dashboardData');
+  const tz = Math.min(840, Math.max(-720, parseInt(req.query.tz, 10) || 0));
+  const [data, activity] = await Promise.all([buildOverview({ range: String(req.query.range || '7d'), tz }), adminActivity()]);
+  res.json({ data: { ...data, activity } });
+}
+
 async function overview(req, res) {
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const days = clamp(parseInt(req.query.days, 10) || 7, 1, 31);
@@ -64,15 +73,15 @@ async function overview(req, res) {
     { replacements: { tz, span: days + 1 }, type: QueryTypes.SELECT },
   );
   const top = await sequelize.query(
-    `SELECT p.id, p.name, p.emoji, COALESCE(SUM(s.quantity), 0) AS units
+    `SELECT p.id, p.name, p.emoji, (p.deleted_at IS NOT NULL) AS deleted, COALESCE(SUM(s.quantity), 0) AS units
        FROM sales s JOIN products p ON p.id = s.product_id
-      GROUP BY p.id, p.name, p.emoji ORDER BY units DESC, p.id LIMIT 5`,
+      GROUP BY p.id, p.name, p.emoji, p.deleted_at ORDER BY units DESC, p.id LIMIT 5`,
     { type: QueryTypes.SELECT },
   );
   res.json({ data: {
     days,
     daily: daily.map((r) => ({ day: r.day, units: Number(r.units), revenue: Number(r.revenue), profit: Number(r.profit) })),
-    top_products: top.map((r) => ({ id: r.id, name: r.name, emoji: r.emoji, units: Number(r.units) })),
+    top_products: top.map((r) => ({ id: r.id, name: r.name, emoji: r.emoji, deleted: Boolean(Number(r.deleted)), units: Number(r.units) })),
   } });
 }
 
@@ -131,6 +140,47 @@ async function resetPassword(req, res) {
   res.json({ data: { user: safeUser(user), temporary_password: password } });
 }
 
+/** Hapus permanen akun pemilik warung beserta seluruh datanya. Akun admin harus diturunkan dulu. */
+async function deleteUser(req, res) {
+  const user = await User.findByPk(idParam(req));
+  if (!user) throw E.notFound('Pengguna tidak ditemukan.');
+  if (user.id === req.user.id) throw new HttpError(422, 'SELF_DELETE', 'Admin tidak dapat menghapus akun sendiri.');
+  if (user.role === 'admin') throw new HttpError(422, 'ADMIN_DELETE', 'Akun admin tidak dapat dihapus. Ubah dulu menjadi pemilik warung.');
+  const email = user.email;
+  await sequelize.transaction(async (t) => {
+    const where = { user_id: user.id };
+    const productIds = (await Product.findAll({ where, attributes: ['id'], transaction: t })).map((p) => p.id);
+    // Simpan ringkasan akun di tabel arsip sebelum datanya dihapus.
+    const sales = await Sale.findAll({ where, attributes: ['quantity', 'unit_price', 'unit_hpp'], transaction: t });
+    const store = await Store.findOne({ where, attributes: ['name'], transaction: t });
+    await DeletedUser.create({
+      original_id: user.id, name: user.name, email: user.email, phone: user.phone || '', role: user.role, store_name: store?.name || '',
+      product_count: productIds.length, sale_count: sales.length,
+      units_sold: sales.reduce((a, s) => a + Number(s.quantity), 0),
+      revenue: sales.reduce((a, s) => a + Number(s.quantity) * Number(s.unit_price), 0),
+      profit: sales.reduce((a, s) => a + Number(s.quantity) * (Number(s.unit_price) - Number(s.unit_hpp)), 0),
+      registered_at: user.created_at, deleted_by: req.user.id, deleted_by_email: req.user.email,
+    }, { transaction: t });
+    await Sale.destroy({ where, transaction: t });
+    if (productIds.length) {
+      await ProductCost.destroy({ where: { product_id: productIds }, transaction: t });
+      await HppHistory.destroy({ where: { product_id: productIds }, transaction: t });
+    }
+    await Product.destroy({ where, transaction: t });
+    await Notification.destroy({ where, transaction: t });
+    await Session.destroy({ where, transaction: t });
+    await PasswordReset.destroy({ where, transaction: t });
+    await Store.destroy({ where, transaction: t });
+    await UserSetting.destroy({ where, transaction: t });
+    // Riwayat audit tetap disimpan (email pelaku masih tercatat), hanya tautan ke akunnya dilepas.
+    await AuditLog.update({ user_id: null }, { where, transaction: t });
+    await user.destroy({ transaction: t });
+  });
+  closeUser(user.id);
+  await audit(req, 'admin.user_delete', 'user', user.id, { email });
+  res.json({ data: { deleted: true } });
+}
+
 async function auditLogs(req, res) {
   const where = {};
   if (req.query.action) where.action = { [Op.like]: `${likePattern(req.query.action).slice(1, -1)}%` };
@@ -147,4 +197,4 @@ async function updateAppSettings(req, res) {
   res.json({ data: { updated: true } });
 }
 
-module.exports = { stats, overview, listUsers, getUser, createUser, updateUser, resetPassword, auditLogs, updateAppSettings };
+module.exports = { stats, overview, dashboardOverview, listUsers, getUser, createUser, updateUser, deleteUser, resetPassword, auditLogs, updateAppSettings };

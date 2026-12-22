@@ -8,10 +8,12 @@ import { compactRupiah, rupiah } from '../utils/format';
 export default function BarChart({ groups, height = 230 }) {
   const t = useT();
   const max = Math.max(1, ...groups.flatMap((g) => g.bars.map((b) => b.value)));
+  const dense = groups.length > 12; // 30 hari / 3 bulan: angka di atas batang disembunyikan, label sumbu X dijarangkan
+  const step = Math.ceil(groups.length / 8);
   return (
     <>
-      <div className="bars" style={{ height }}>
-        {groups.map((g) => (
+      <div className={`bars${dense ? ' dense' : ''}`} style={{ height }}>
+        {groups.map((g, gi) => (
           <div className="bar-col" key={g.key}>
             <div className="bar-area">
               {g.bars.map((b, i) => (
@@ -21,7 +23,7 @@ export default function BarChart({ groups, height = 230 }) {
                 </div>
               ))}
             </div>
-            <div className="bar-label">{g.label}</div>
+            <div className="bar-label">{!dense || gi % step === 0 || gi === groups.length - 1 ? g.label : '\u00A0'}</div>
           </div>
         ))}
       </div>

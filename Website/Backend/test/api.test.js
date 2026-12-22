@@ -174,7 +174,7 @@ test('GET /admin/overview menghitung omzet harian dan produk terlaris', async ()
   const sql = [];
   models.sequelize.query = async (q, opts) => {
     sql.push({ q, opts });
-    return /DATE_FORMAT/.test(q) ? [{ day: '2026-11-15', units: '5', revenue: '75000', profit: '40000' }] : [{ id: 1, name: 'Nasi', emoji: '🍜', units: '30' }];
+    return /DATE_FORMAT/.test(q) ? [{ day: '2026-11-15', units: '5', revenue: '75000', profit: '40000' }] : [{ id: 1, name: 'Nasi', emoji: 'noodle', units: '30' }];
   };
   try {
     const r = await call('/api/admin/overview?days=7&tz=420', { token: 'admin-token' });

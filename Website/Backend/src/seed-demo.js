@@ -8,10 +8,10 @@ const { calculate } = require('./lib/hpp');
 
 const DEMO_EMAIL = 'siti@warung.com';
 const PRODUCTS = [
-  { name: 'Nasi Goreng Spesial', emoji: '🍜', category: 'Makanan', portions: 10, selling_price: 15000, items: [
+  { name: 'Nasi Goreng Spesial', emoji: 'noodle', category: 'Makanan', portions: 10, selling_price: 15000, items: [
     { kind: 'bahan', name: 'Beras 500g', amount: 6000 }, { kind: 'bahan', name: 'Telur 10 butir', amount: 20000 }, { kind: 'bahan', name: 'Bumbu', amount: 8000 },
     { kind: 'biaya', name: 'Gas & Listrik', amount: 5000 }, { kind: 'biaya', name: 'Tenaga Kerja', amount: 10000 }, { kind: 'biaya', name: 'Kemasan', amount: 3000 } ] },
-  { name: 'Es Teh Manis', emoji: '🧋', category: 'Minuman', portions: 20, selling_price: 5000, items: [
+  { name: 'Es Teh Manis', emoji: 'boba', category: 'Minuman', portions: 20, selling_price: 5000, items: [
     { kind: 'bahan', name: 'Teh dan gula', amount: 12000 }, { kind: 'biaya', name: 'Gelas plastik', amount: 8000 } ] },
 ];
 

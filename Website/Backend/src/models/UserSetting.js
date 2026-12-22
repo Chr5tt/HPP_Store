@@ -7,7 +7,8 @@ const UserSetting = sequelize.define('UserSetting', {
   notif_orders: { type: DataTypes.BOOLEAN, defaultValue: true }, notif_hpp: { type: DataTypes.BOOLEAN, defaultValue: true },
   notif_weekly: { type: DataTypes.BOOLEAN, defaultValue: false }, notif_promo: { type: DataTypes.BOOLEAN, defaultValue: false },
   dark_mode: { type: DataTypes.BOOLEAN, defaultValue: false }, animations: { type: DataTypes.BOOLEAN, defaultValue: true },
-  click_sound: { type: DataTypes.BOOLEAN, defaultValue: false }, language: { type: DataTypes.ENUM('id', 'en'), defaultValue: 'id' },
+  click_sound: { type: DataTypes.BOOLEAN, defaultValue: false },
+  notif_admin_product_new: { type: DataTypes.BOOLEAN, defaultValue: true }, notif_admin_product_edit: { type: DataTypes.BOOLEAN, defaultValue: true }, notif_admin_sale: { type: DataTypes.BOOLEAN, defaultValue: true }, language: { type: DataTypes.ENUM('id', 'en'), defaultValue: 'id' },
 }, { ...common, tableName: 'user_settings' });
 
 module.exports = UserSetting;

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi, tokenStore } from '../services/api';
 import { getLang, setLang, translate } from '../i18n/core';
+import { setClickSound } from '../utils/clickSound';
 
 const AuthContext = createContext(null);
 const EMPTY = { user: null, store: null, settings: null, unread: 0 };
@@ -21,6 +22,14 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Penyegaran senyap untuk real-time: hanya memperbarui state bila berhasil, tidak pernah mengeluarkan pengguna karena gangguan jaringan.
+  const sync = useCallback(async () => {
+    try {
+      const d = await authApi.me();
+      setState({ user: d.user, store: d.store, settings: d.settings, unread: d.unread_notifications });
+    } catch { /* 401 ditangani interceptor; gangguan jaringan diabaikan */ }
+  }, []);
+
   // Identitas fungsi harus stabil dan tidak mengubah state bila nilainya sama,
   // supaya useEffect([setUnread]) di halaman Notifikasi tidak berulang tanpa henti.
   const setUnread = useCallback((n) => setState((s) => (s.unread === n ? s : { ...s, unread: n })), []);
@@ -35,6 +44,9 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', state.settings?.dark_mode ? 'dark' : 'light');
+    // Setelan "Animasi" dan "Suara klik" di Pengaturan > Preferensi.
+    document.documentElement.dataset.motion = state.settings && !state.settings.animations ? 'off' : 'on';
+    setClickSound(Boolean(state.settings?.click_sound));
   }, [state.settings]);
 
   // Bahasa mengikuti pengaturan akun. Sebelum login memakai bahasa terakhir yang tersimpan.
@@ -48,6 +60,7 @@ export function AuthProvider({ children }) {
     t,
     loading,
     refresh,
+    sync,
     setUnread,
     async login(email, password, remember = true) {
       const r = await authApi.login({ email, password });
@@ -64,7 +77,7 @@ export function AuthProvider({ children }) {
       tokenStore.clear();
       setState(EMPTY);
     },
-  }), [state, lang, t, loading, refresh, setUnread]);
+  }), [state, lang, t, loading, refresh, sync, setUnread]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

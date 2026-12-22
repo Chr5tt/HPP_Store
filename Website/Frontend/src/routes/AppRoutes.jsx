@@ -1,8 +1,10 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
-import Layout from '../components/Layout';
+import RootGate from './RootGate';
 import Login from '../pages/Login';
 import Register from '../pages/Register';
+import LupaPassword from '../pages/LupaPassword';
+import ResetPassword from '../pages/ResetPassword';
 import Dashboard from '../pages/Dashboard';
 import NotFound from '../pages/NotFound';
 import ProdukList from '../pages/produk/ProdukList';
@@ -26,11 +28,15 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/lupa-password" element={<LupaPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
-      <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-        <Route index element={<Dashboard />} />
+      <Route element={<RootGate />}>
+        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route path="dashboard" element={<Dashboard />} />
         <Route path="notifikasi" element={<Notifikasi />} />
         <Route path="pengaturan" element={<Pengaturan />} />
+        <Route path="laporan" element={<Laporan />} />
 
         <Route element={<ProtectedRoute roles={['user']} />}>
           <Route path="produk" element={<ProdukList />} />
@@ -39,7 +45,6 @@ export default function AppRoutes() {
           <Route path="produk/:id/ubah" element={<ProdukForm />} />
           <Route path="kalkulator" element={<Kalkulator />} />
           <Route path="penjualan" element={<Penjualan />} />
-          <Route path="laporan" element={<Laporan />} />
         </Route>
 
         <Route element={<ProtectedRoute roles={['admin']} />}>

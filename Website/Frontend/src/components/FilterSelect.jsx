@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import Select from './Select';
 
 /**
  * Select untuk filter bar. Lebarnya mengikuti teks yang sedang dipilih,
@@ -29,8 +30,8 @@ export default function FilterSelect({ value, onChange, options, ...rest }) {
   }, [label]);
 
   return (
-    <select ref={ref} className="select" style={width ? { width } : undefined} value={value} onChange={onChange} {...rest}>
+    <Select ref={ref} className="select" style={width ? { width } : undefined} value={value} onChange={onChange} {...rest}>
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
+    </Select>
   );
 }

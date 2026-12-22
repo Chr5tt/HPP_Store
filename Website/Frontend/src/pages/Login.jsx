@@ -15,7 +15,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to={user.must_change_password ? '/pengaturan?tab=password' : (location.state?.from?.pathname || '/')} replace />;
+  if (user) return <Navigate to={user.must_change_password ? '/pengaturan?tab=password' : (location.state?.from?.pathname || '/dashboard')} replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -43,7 +43,10 @@ export default function Login() {
           <label htmlFor="password">{t('Password')}</label>
           <PasswordInput id="password" placeholder={t('Masukkan password')} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </div>
-        <label className="check mb-24"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> {t('Ingat saya')}</label>
+        <div className="login-row mb-24">
+          <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> {t('Ingat saya')}</label>
+          <Link to="/lupa-password" state={{ email: form.email }} className="login-forgot">{t('Lupa password?')}</Link>
+        </div>
         <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t('Memproses...') : t('Masuk ke Dashboard')}</button>
       </form>
       <div className="auth-foot">{t('Belum punya akun?')} <Link to="/register">{t('Daftar sekarang')}</Link></div>

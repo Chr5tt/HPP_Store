@@ -8,5 +8,6 @@ const auth = [optionalAuth, requireAuth];
 router.get('/', ...auth, c.list);
 router.post('/read-all', ...auth, c.readAll);
 router.post('/:id/read', ...auth, c.readOne);
+router.delete('/:id', ...auth, c.remove);
 
 module.exports = router;

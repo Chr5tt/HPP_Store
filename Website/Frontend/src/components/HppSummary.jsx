@@ -3,7 +3,7 @@ import { rupiah } from '../utils/format';
 import { useT } from '../context/AuthContext';
 
 /** Ringkasan hasil HPP. result memakai bentuk hasil calcHpp(). */
-export default function HppSummary({ result, title, onUseSuggested }) {
+export default function HppSummary({ result, title, onUseSuggested, targetMargin }) {
   const t = useT();
   return (
     <div className="panel">
@@ -18,7 +18,7 @@ export default function HppSummary({ result, title, onUseSuggested }) {
       <div className="sum-row"><span>{t('Laba per porsi')}</span><b>{rupiah(result.profit)}</b></div>
       <div className="sum-row"><span>{t('Margin')}</span><MarginBadge value={result.margin} /></div>
       <div className="sum-row">
-        <span>{t('Saran harga jual')}</span>
+        <span>{t('Saran harga jual')}{targetMargin !== undefined && targetMargin !== '' && <small className="sum-hint">{t('margin {n}%', { n: String(targetMargin).replace('.', ',') })}</small>}</span>
         <span>
           <b className="sum-green" style={{ fontSize: 16 }}>{rupiah(result.suggested)}</b>
           {onUseSuggested && result.suggested > 0 && <button type="button" className="link-btn" style={{ marginLeft: 8 }} onClick={() => onUseSuggested(result.suggested)}>{t('Pakai')}</button>}

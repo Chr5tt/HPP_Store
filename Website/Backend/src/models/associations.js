@@ -2,7 +2,7 @@
 
 /** Semua relasi antar-model. Dipanggil sekali dari models/index.js. */
 module.exports = function setupAssociations(m) {
-  const { User, Session, Store, UserSetting, Category, Product, ProductCost, HppHistory, Sale, Notification, AuditLog } = m;
+  const { User, Session, Store, UserSetting, Category, Product, ProductCost, HppHistory, Sale, Notification, AuditLog, PasswordReset } = m;
 
   // Akun
   User.hasMany(Session, { foreignKey: 'user_id', onDelete: 'CASCADE' });
@@ -33,4 +33,6 @@ module.exports = function setupAssociations(m) {
   Notification.belongsTo(User, { foreignKey: 'user_id' });
   User.hasMany(AuditLog, { foreignKey: 'user_id' });
   AuditLog.belongsTo(User, { foreignKey: 'user_id' });
+  User.hasMany(PasswordReset, { foreignKey: 'user_id', onDelete: 'CASCADE' });
+  PasswordReset.belongsTo(User, { foreignKey: 'user_id' });
 };

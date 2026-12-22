@@ -24,6 +24,7 @@
     "graphql": "^16.15.0",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.6",
+    "nodemailer": "^6.9.16",
     "sequelize": "^6.37.8"
   },
   "devDependencies": {

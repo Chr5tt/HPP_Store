@@ -1,103 +1,117 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth, useT } from '../context/AuthContext';
-import { adminApi, dashboardApi, saleApi } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import useFetch from '../hooks/useFetch';
+import { adminApi, dashboardApi } from '../services/api';
+import { num, rupiah, shortDateTime } from '../utils/format';
 import Alert from '../components/Alert';
 import BarChart from '../components/BarChart';
+import Icon from '../components/Icon';
 import Loading from '../components/Loading';
 import PageHeader from '../components/PageHeader';
+import Select from '../components/Select';
 import StatCard from '../components/StatCard';
-import { dayLabel, num, rupiah, shortDateTime, weekdayShort } from '../utils/format';
+import { ActivityList, FinanceCard, RANGE_LONG, RANGES, RangeTabs, TopList, pctChange } from '../components/dash';
 
-const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const tzMinutes = () => -new Date().getTimezoneOffset();
+const SUBTITLE = { '7d': 'Performa omzet 7 hari terakhir', '30d': 'Performa omzet 30 hari terakhir', '3m': 'Performa omzet 3 bulan terakhir (per minggu)', '1y': 'Performa omzet 1 tahun terakhir (per bulan)' };
 
-/** Omzet 7 hari terakhir, dihitung dari daftar penjualan. */
-function lastSevenDays(sales) {
-  const days = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    days.push({ key: dayKey(d), label: weekdayShort(d), revenue: 0 });
-  }
-  for (const s of sales) {
-    const row = days.find((x) => x.key === dayKey(new Date(s.sold_at)));
-    if (row) row.revenue += s.quantity * s.unit_price;
-  }
-  return days;
+/** Pilihan periode + semua data dasbor (pengguna atau admin) memakai satu rentang yang sama. */
+function usePeriod(fetcher) {
+  const [range, setRange] = useState('7d');
+  const tz = tzMinutes();
+  const res = useFetch(() => fetcher({ range, tz }), [range, tz]);
+  return { range, setRange, ...res };
 }
 
-const pad2 = (n) => String(n).padStart(2, '0');
-const isoDay = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const barGroups = (series) => series.map((s, i) => ({ key: s.key, label: s.label, bars: [{ value: s.revenue, name: 'Omzet', tone: i === series.length - 1 ? 'hi' : '' }] }));
 
-/** Petakan baris harian dari server (kunci YYYY-MM-DD, waktu klien) ke 7 hari terakhir. */
-function daysFromDaily(daily) {
-  const byDay = new Map(daily.map((r) => [r.day, r.revenue]));
-  const out = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    out.push({ key: isoDay(d), label: weekdayShort(d), revenue: byDay.get(isoDay(d)) || 0 });
-  }
-  return out;
+function PeriodSelect({ range, setRange }) {
+  const t = useT();
+  return (
+    <Select className="select" style={{ width: 'auto' }} value={range} onChange={(e) => setRange(e.target.value)}>
+      {RANGES.map(([k]) => <option key={k} value={k}>{t(RANGE_LONG[k])}</option>)}
+    </Select>
+  );
 }
 
-const sevenDayGroups = (days) => {
-  const hi = days.reduce((a, d) => (d.revenue > a.revenue ? d : a), days[0] || { revenue: 0 });
-  return days.map((d) => ({ key: d.key, label: d.label, bars: [{ value: d.revenue, tone: d === hi && d.revenue > 0 ? 'hi' : '' }] }));
-};
+function ChartCard({ title, range, setRange, series }) {
+  const t = useT();
+  return (
+    <div className="card">
+      <div className="card-head">
+        <div><div className="card-title">{title}</div><div className="card-sub">{t(SUBTITLE[range])}</div></div>
+        <RangeTabs value={range} onChange={setRange} />
+      </div>
+      <BarChart groups={barGroups(series)} />
+    </div>
+  );
+}
 
-function topProducts(sales) {
-  const map = new Map();
-  for (const s of sales) {
-    const row = map.get(s.product_id) || { id: s.product_id, name: s.product?.name || t('Produk'), emoji: s.product?.emoji || '🍽️', qty: 0 };
-    row.qty += s.quantity;
-    map.set(s.product_id, row);
-  }
-  return [...map.values()].sort((a, b) => b.qty - a.qty).slice(0, 4);
+function Shortcuts({ items }) {
+  const t = useT();
+  return (
+    <div className="card shortcuts">
+      <div className="card-title">{t('Pintasan')}</div>
+      <div className="card-sub">{t('Langsung ke fitur yang sering dipakai')}</div>
+      {items.map(([to, icon, label, desc]) => (
+        <Link to={to} className="short-row" key={to}>
+          <span className="short-ic"><Icon name={icon} size={18} /></span>
+          <span className="short-main"><b>{t(label)}</b><span>{t(desc)}</span></span>
+          <Icon name="arrowright" size={16} />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function useOpenProduct() {
+  const t = useT();
+  const toast = useToast();
+  return (e, p) => {
+    if (!p.deleted) return;
+    e.preventDefault(); // produk sudah dihapus: cukup beri tahu lewat pop up, tidak perlu membuka halamannya
+    toast.info(t('Produk \"{name}\" sudah dihapus, jadi halamannya tidak bisa dibuka.', { name: p.name }));
+  };
 }
 
 function AdminDashboard() {
   const t = useT();
   const { user } = useAuth();
-  const tz = -new Date().getTimezoneOffset();
-  const { data, error, loading } = useFetch(() => adminApi.stats(), []);
-  const { data: ov } = useFetch(() => adminApi.overview({ days: 7, tz }), [tz]);
+  const openProduct = useOpenProduct();
+  const { range, setRange, data, error, loading } = usePeriod(adminApi.dashboard);
   const { data: owners } = useFetch(() => adminApi.users({ role: 'user' }), []);
-  const groups = useMemo(() => sevenDayGroups(daysFromDaily(ov?.daily || [])), [ov]);
+  const c = data?.counts;
+  const units = useMemo(() => data?.series.map((s) => s.units) || [], [data]);
+  const revenue = useMemo(() => data?.series.map((s) => s.revenue) || [], [data]);
 
   return (
-    <>
-      <PageHeader title="Dashboard" subtitle={t('Halo, {name}. Ringkasan seluruh sistem.', { name: user.name })} />
+    <div className="dash dash-admin">
+      <PageHeader title={t('Selamat Datang, {name}', { name: user.name.split(' ')[0] })} subtitle={t('Halo, {name}. Ringkasan seluruh sistem.', { name: user.name })}>
+        <PeriodSelect range={range} setRange={setRange} />
+      </PageHeader>
       <Alert>{error}</Alert>
       {loading && !data && <Loading />}
       {data && (
-        <div className="grid grid-4 mb-24">
-          <StatCard icon="users" tint="green" label={t('Pemilik Warung')} value={num(data.users)} to="/admin/pengguna" />
-          <StatCard icon="box" tint="blue" label={t('Produk Aktif')} value={num(data.products)} to="/admin/produk" />
-          <StatCard icon="receipt" tint="orange" label={t('Unit Terjual')} value={num(data.sales)} />
-          <StatCard icon="chart" tint="purple" label={t('Total Omzet')} value={rupiah(data.revenue)} />
-        </div>
+        <>
+          <div className="grid grid-4 mb-24">
+            <StatCard icon="users" tint="green" label={t('Pemilik Warung')} value={num(c.users)} deltaText={c.users_new ? t('+{n} baru', { n: c.users_new }) : undefined} to="/admin/pengguna" />
+            <StatCard icon="box" tint="blue" label={t('Produk Aktif')} value={num(c.products)} deltaText={c.products_new ? t('+{n} baru', { n: c.products_new }) : undefined} to="/admin/produk" />
+            <StatCard icon="receipt" tint="orange" label={t('Unit Terjual')} value={num(data.totals.units)} delta={pctChange(data.totals.units, data.prev.units)} spark={units} />
+            <StatCard icon="chart" tint="purple" label={t('Total Omzet')} value={rupiah(data.totals.revenue)} delta={pctChange(data.totals.revenue, data.prev.revenue)} spark={revenue} to="/laporan" />
+          </div>
+          <div className="split split-wide mb-24">
+            <ChartCard title={t('Omzet seluruh toko')} range={range} setRange={setRange} series={data.series} />
+            <FinanceCard totals={data.totals} prev={data.prev} />
+          </div>
+          <div className="grid grid-3 mb-24">
+            <TopList items={data.top} linkFor={(p) => `/admin/produk/${p.id}`} onOpen={openProduct} all="/admin/produk" />
+            <ActivityList items={data.activity} all="/admin/audit" />
+            <Shortcuts items={[['/admin/pengguna', 'users', 'Kelola pengguna', 'Tambah, ubah, atau nonaktifkan akun'], ['/laporan', 'chart', 'Laporan per pengguna', 'Filter laporan tiap pemilik warung'], ['/admin/broadcast', 'megaphone', 'Kirim broadcast', 'Pengumuman ke semua atau satu pengguna'], ['/admin/audit', 'clipboard', 'Audit log', 'Pantau aktivitas penting sistem']]} />
+          </div>
+        </>
       )}
-
-      <div className="split split-wide">
-        <div className="card">
-          <div className="card-title">{t('Omzet seluruh toko')}</div>
-          <div className="card-sub">{t('Performa omzet 7 hari terakhir')}</div>
-          {ov ? <BarChart groups={groups} /> : <Loading />}
-        </div>
-        <div className="card">
-          <div className="card-title">{t('Produk terlaris')}</div>
-          <div className="card-sub">{t('Dari seluruh toko')}</div>
-          {ov && ov.top_products.length === 0 && <div className="muted">{t('Belum ada penjualan.')}</div>}
-          {ov?.top_products.map((p) => (
-            <Link to={`/admin/produk/${p.id}`} key={p.id} className="rank" style={{ textDecoration: 'none' }}>
-              <span className="rank-icon">{p.emoji || '🍽️'}</span>
-              <span><div className="strong">{p.name}</div><div className="muted small">{t('{count} porsi', { count: num(p.units) })}</div></span>
-            </Link>
-          ))}
-        </div>
-      </div>
 
       <div className="flex between items-center">
         <h2 className="section-title">{t('Pemilik warung terbaru')}</h2>
@@ -121,64 +135,45 @@ function AdminDashboard() {
           </table>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
 function UserDashboard() {
   const t = useT();
-  const { data, error, loading } = useFetch(() => dashboardApi.get(), []);
-  const { data: sales } = useFetch(() => saleApi.list({ limit: 200 }), []);
-  const days = useMemo(() => lastSevenDays(sales || []), [sales]);
-  const top = useMemo(() => topProducts(sales || []), [sales]);
-  const groups = useMemo(() => sevenDayGroups(days), [days]);
+  const { user } = useAuth();
+  const openProduct = useOpenProduct();
+  const { range, setRange, data, error, loading } = usePeriod(dashboardApi.overview);
+  const units = useMemo(() => data?.series.map((s) => s.units) || [], [data]);
+  const revenue = useMemo(() => data?.series.map((s) => s.revenue) || [], [data]);
 
   return (
-    <>
-      <PageHeader title="Dashboard" subtitle={t('Pantau performa warung Anda hari ini.')}>
-        <Link className="btn btn-primary" to="/produk/baru">{t('+ Produk Baru')}</Link>
+    <div className="dash dash-user">
+      <PageHeader title={t('Selamat Datang, {name}', { name: user.name.split(' ')[0] })} subtitle={t('Pantau performa warung Anda hari ini.')}>
+        <PeriodSelect range={range} setRange={setRange} />
       </PageHeader>
       <Alert>{error}</Alert>
       {loading && !data && <Loading />}
       {data && (
-        <div className="grid grid-4 mb-24">
-          <StatCard icon="box" tint="green" label={t('Total Produk')} value={data.products_count} to="/produk" />
-          <StatCard icon="receipt" tint="blue" label={t('Unit Terjual')} value={num(data.total_sales)} to="/penjualan" />
-          <StatCard icon="chart" tint="orange" label={t('Total Omzet')} value={rupiah(data.total_revenue)} to="/laporan" />
-          <StatCard icon="bell" tint="purple" label={t('Notifikasi Baru')} value={data.unread_notifications} hint={data.unread_notifications > 0 ? t('Perlu ditinjau') : t('Semua sudah dibaca')} to="/notifikasi" />
-        </div>
-      )}
-
-      <div className="split split-wide">
-        <div className="card">
-          <div className="card-title">{t('Ringkasan penjualan')}</div>
-          <div className="card-sub">{t('Performa omzet 7 hari terakhir')}</div>
-          <BarChart groups={groups} />
-        </div>
-        <div className="card">
-          <div className="card-title">{t('Produk terlaris')}</div>
-          <div className="card-sub">{t('Berdasarkan penjualan terbaru')}</div>
-          {top.length === 0 && <div className="muted">{t('Belum ada penjualan.')}</div>}
-          {top.map((p) => (
-            <Link to={`/produk/${p.id}`} key={p.id} className="rank" style={{ textDecoration: 'none' }}>
-              <span className="rank-icon">{p.emoji}</span>
-              <span><div className="strong">{p.name}</div><div className="muted small">{t('{count} porsi', { count: p.qty })}</div></span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <h2 className="section-title">{t('Aktivitas terbaru')}</h2>
-      <div className="card card-flush">
-        {(!sales || sales.length === 0) && <div className="activity muted">{t('Belum ada aktivitas penjualan.')}</div>}
-        {sales?.slice(0, 5).map((s) => (
-          <div className="activity" key={s.id}>
-            <span className="strong">{t('✓  Penjualan {name} · {qty} porsi', { name: s.product?.name, qty: s.quantity })}</span>
-            <span className="when">{dayLabel(s.sold_at)}</span>
+        <>
+          <div className="grid grid-4 mb-24">
+            <StatCard icon="box" tint="green" label={t('Total Produk')} value={num(data.counts.products)} deltaText={data.counts.products_new ? t('+{n} baru', { n: data.counts.products_new }) : undefined} to="/produk" />
+            <StatCard icon="receipt" tint="blue" label={t('Unit Terjual')} value={num(data.totals.units)} delta={pctChange(data.totals.units, data.prev.units)} spark={units} to="/penjualan" />
+            <StatCard icon="chart" tint="orange" label={t('Total Omzet')} value={rupiah(data.totals.revenue)} delta={pctChange(data.totals.revenue, data.prev.revenue)} spark={revenue} to="/laporan" />
+            <StatCard icon="bell" tint="purple" label={t('Notifikasi Baru')} value={data.unread} hint={data.unread > 0 ? t('Perlu ditinjau') : t('Semua sudah dibaca')} action={t('Lihat Detail')} to="/notifikasi" />
           </div>
-        ))}
-      </div>
-    </>
+          <div className="split split-wide mb-24">
+            <ChartCard title={t('Ringkasan penjualan')} range={range} setRange={setRange} series={data.series} />
+            <FinanceCard totals={data.totals} prev={data.prev} />
+          </div>
+          <div className="grid grid-3 mb-24">
+            <TopList items={data.top} linkFor={(p) => `/produk/${p.id}`} onOpen={openProduct} all="/produk" />
+            <ActivityList items={data.activity} all="/penjualan" />
+            <Shortcuts items={[['/penjualan', 'receipt', 'Catat penjualan', 'Rekam transaksi hari ini'], ['/kalkulator', 'calc', 'Hitung HPP', 'Cari harga jual yang tepat'], ['/laporan', 'chart', 'Lihat laporan', 'Omzet, HPP, dan laba per periode']]} />
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

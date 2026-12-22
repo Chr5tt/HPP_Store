@@ -6,11 +6,12 @@ const { check, likePattern } = require('../lib/validate');
 const { E } = require('../lib/errors');
 const { audit, idParam } = require('../lib/http');
 
-const DEFAULT_EMOJI = '🍽️';
+const { normalizeIcon } = require('../lib/icons');
+const { notifyUser, notifyAdmins } = require('../lib/notify');
 
 const productSchema = {
   name: { type: 'string', required: true, max: 191, label: 'Nama produk' },
-  emoji: { type: 'string', allowEmpty: true, max: 32, label: 'Emoji' },
+  emoji: { type: 'string', allowEmpty: true, max: 32, label: 'Ikon' },
   category_id: { type: 'int', min: 1, label: 'Kategori' },
   portions: { type: 'int', required: true, min: 1, max: 1_000_000, label: 'Jumlah porsi' },
   selling_price: { type: 'money', required: true, label: 'Harga jual' },
@@ -46,7 +47,7 @@ async function parseProduct(body) {
   if (v.category_id && !(await Category.findByPk(v.category_id))) throw E.validation({ category_id: 'Kategori tidak ditemukan.' });
   const calc = calculate({ portions: v.portions, items: v.items, selling_price: v.selling_price, target_margin: v.target_margin ?? 50 });
   const values = {
-    category_id: v.category_id ?? null, name: v.name, emoji: v.emoji || DEFAULT_EMOJI, portions: v.portions, selling_price: v.selling_price,
+    category_id: v.category_id ?? null, name: v.name, emoji: normalizeIcon(v.emoji), portions: v.portions, selling_price: v.selling_price,
     total_bahan: calc.total_bahan, total_biaya: calc.total_biaya, hpp_total: calc.hpp_total,
     hpp_per_portion: calc.hpp_per_portion, profit_per_portion: calc.profit_per_portion, margin_percent: calc.margin_percent,
   };
@@ -80,12 +81,16 @@ async function detail(req, res) {
 async function create(req, res) {
   const { values, items, calc } = await parseProduct(req.body);
   const product = await sequelize.transaction(async (t) => {
-    const p = await Product.create({ ...values, user_id: req.user.id }, { transaction: t });
+    const p = await Product.create({ ...values, stock: values.portions, user_id: req.user.id }, { transaction: t });
     await ProductCost.bulkCreate(costRows(p.id, items), { transaction: t });
     await HppHistory.create(historyRow(p.id, values, calc), { transaction: t });
     return p;
   });
   await audit(req, 'product.create', 'product', product.id);
+  await notifyAdmins({
+    type: 'product_created', icon: 'box', color: 'green', title: `Produk baru: ${product.name}`,
+    body: `${req.user.name} menambahkan produk baru.\n\nProduk: ${product.name}\nHarga jual: Rp ${new Intl.NumberFormat('id-ID').format(Number(product.selling_price))}\nHPP per porsi: Rp ${new Intl.NumberFormat('id-ID').format(Math.round(Number(product.hpp_per_portion)))}\nMargin: ${String(product.margin_percent ?? '-').replace('.', ',')}%\nPorsi: ${product.portions}`,
+  }, { pref: 'notif_admin_product_new', excludeId: req.user.id });
   res.status(201).json({ data: product });
 }
 
@@ -93,6 +98,7 @@ async function update(req, res) {
   const p = await Product.findOne({ where: { id: idParam(req), ...ownScope(req), deleted_at: null } });
   if (!p) throw E.notFound('Produk tidak ditemukan.');
   const { values, items, calc } = await parseProduct(req.body);
+  const before = { margin: p.margin_percent, hpp: Number(p.hpp_per_portion), price: Number(p.selling_price) };
   await sequelize.transaction(async (t) => {
     await p.update({ ...values, updated_at: new Date() }, { transaction: t });
     await ProductCost.destroy({ where: { product_id: p.id }, transaction: t });
@@ -100,7 +106,32 @@ async function update(req, res) {
     await HppHistory.create(historyRow(p.id, values, calc), { transaction: t });
   });
   await audit(req, 'product.update', 'product', p.id);
+  await notifyAdmins({
+    type: 'product_updated', icon: 'box', color: 'orange', title: `Produk diubah: ${p.name}`,
+    body: `${req.user.name} mengubah produk.\n\nProduk: ${p.name}\nHarga jual: Rp ${new Intl.NumberFormat('id-ID').format(before.price)} → Rp ${new Intl.NumberFormat('id-ID').format(Number(values.selling_price))}\nHPP per porsi: Rp ${new Intl.NumberFormat('id-ID').format(Math.round(before.hpp))} → Rp ${new Intl.NumberFormat('id-ID').format(Math.round(Number(calc.hpp_per_portion)))}\nMargin: ${String(before.margin ?? '-').replace('.', ',')}% → ${String(calc.margin_percent ?? '-').replace('.', ',')}%`,
+  }, { pref: 'notif_admin_product_edit', excludeId: req.user.id });
+  if (before.margin !== calc.margin_percent || before.hpp !== Number(calc.hpp_per_portion)) {
+    const pct = (x) => (x === null || x === undefined ? '-' : `${String(x).replace('.', ',')}%`);
+    const rp = (n) => `Rp ${new Intl.NumberFormat('id-ID').format(Math.round(n))}`;
+    const down = (calc.margin_percent ?? 0) < (before.margin ?? 0);
+    await notifyUser(p.user_id, 'notif_hpp', {
+      type: 'hpp_changed', icon: 'chart', color: down ? 'red' : 'green', title: `Margin ${p.name} ${down ? 'turun' : 'berubah'}`,
+      body: `Margin: ${pct(before.margin)} → ${pct(calc.margin_percent)}\nHPP per porsi: ${rp(before.hpp)} → ${rp(calc.hpp_per_portion)}\nHarga jual: ${rp(before.price)} → ${rp(values.selling_price)}`,
+    });
+  }
   res.json({ data: await Product.findByPk(p.id, { include: include(req.user.role === 'admin'), order: detailOrder() }) });
+}
+
+/** Tambah stok porsi secara manual (misal setelah masak lagi). */
+async function addStock(req, res) {
+  const v = check(req.body, { quantity: { type: 'int', required: true, min: 1, max: 1_000_000, label: 'Jumlah porsi' } });
+  const p = await Product.findOne({ where: { id: idParam(req), user_id: req.user.id, deleted_at: null } });
+  if (!p) throw E.notFound('Produk tidak ditemukan.');
+  await p.increment('stock', { by: v.quantity });
+  await p.reload();
+  await audit(req, 'product.stock_add', 'product', p.id);
+  await notifyAdmins({ type: 'product_stock', icon: 'box', color: 'blue', title: `Stok ditambah: ${p.name}`, body: `${req.user.name} menambah stok ${p.name} sebanyak ${v.quantity} porsi.\nSisa porsi sekarang: ${p.stock}` }, { pref: 'notif_admin_product_edit', excludeId: req.user.id });
+  res.json({ data: p });
 }
 
 async function remove(req, res) {
@@ -108,6 +139,7 @@ async function remove(req, res) {
   if (!p) throw E.notFound('Produk tidak ditemukan.');
   await p.update({ deleted_at: new Date() });
   await audit(req, 'product.delete', 'product', p.id);
+  await notifyAdmins({ type: 'product_deleted', icon: 'trash', color: 'red', title: `Produk dihapus: ${p.name}`, body: `${req.user.name} menghapus produk "${p.name}".` }, { pref: 'notif_admin_product_edit', excludeId: req.user.id });
   res.json({ data: { deleted: true } });
 }
 
@@ -123,4 +155,4 @@ async function adminList(req, res) {
   }) });
 }
 
-module.exports = { list, detail, create, update, remove, calculateOnly, adminList };
+module.exports = { addStock, list, detail, create, update, remove, calculateOnly, adminList };

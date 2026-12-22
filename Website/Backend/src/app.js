@@ -35,7 +35,7 @@ function corsOptions() {
     console.warn('CORS_ORIGIN kosong di production: permintaan lintas origin ditolak. Isi CORS_ORIGIN dengan alamat frontend.');
     origin = false;
   }
-  return { origin, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'] };
+  return { origin, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Device-Model'], exposedHeaders: ['Content-Disposition'] };
 }
 
 async function createApp() {
@@ -55,6 +55,7 @@ async function createApp() {
   app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
 
   app.get('/', (req, res) => res.json({ data: { name: 'WarungKu HPP API', version: pkg.version, status: 'running', health: '/api/health', graphql: '/graphql' } }));
+  app.use('/api', require('./lib/realtime').liveMiddleware);
   app.use('/api', apiRouter);
 
   const apollo = new ApolloServer({ typeDefs, resolvers, introspection: !isProd() });

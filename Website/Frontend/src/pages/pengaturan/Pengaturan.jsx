@@ -6,6 +6,8 @@ import Alert from '../../components/Alert';
 import PageHeader from '../../components/PageHeader';
 import Switch from '../../components/Switch';
 import PasswordInput from '../../components/PasswordInput';
+import Select from '../../components/Select';
+import DateField from '../../components/DateField';
 
 /** Bungkus form: kirim, tampilkan hasil. */
 function useSubmit(action) {
@@ -56,8 +58,8 @@ function TokoTab() {
       <Alert type={msg.type} onClose={clear}>{msg.text}</Alert>
       <Field label={t('Nama toko')}><input className="input" required value={f.name} onChange={set('name')} /></Field>
       <div className="grid grid-2">
-        <Field label={t('Jam buka')}><input type="time" className="input" required value={f.open_time} onChange={set('open_time')} /></Field>
-        <Field label={t('Jam tutup')}><input type="time" className="input" required value={f.close_time} onChange={set('close_time')} /></Field>
+        <Field label={t('Jam buka')}><DateField type="time" required value={f.open_time} onChange={set('open_time')} /></Field>
+        <Field label={t('Jam tutup')}><DateField type="time" required value={f.close_time} onChange={set('close_time')} /></Field>
       </div>
       <Field label={t('Alamat toko')}><textarea className="textarea" rows="2" value={f.address} onChange={set('address')} /></Field>
       <div className="form-actions"><button className="btn btn-primary" disabled={busy}>{t('Simpan Perubahan')}</button></div>
@@ -66,26 +68,28 @@ function TokoTab() {
 }
 
 const NOTIF = [['notif_orders', 'Notifikasi pesanan', 'Kabar saat ada penjualan baru.'], ['notif_hpp', 'Perubahan HPP', 'Kabar saat margin produk berubah.'], ['notif_weekly', 'Ringkasan mingguan', 'Rekap performa setiap minggu.'], ['notif_promo', 'Info promo', 'Pengumuman dan tips dari WarungKu.']];
-const DISPLAY = [['dark_mode', 'Mode gelap', 'Ganti tampilan menjadi gelap.'], ['animations', 'Animasi', 'Transisi halus antar tampilan.'], ['click_sound', 'Suara klik', 'Bunyi singkat saat menekan tombol.']];
+const ADMIN_NOTIF = [['notif_admin_product_new', 'Produk baru', 'Kabar saat pengguna menambahkan produk baru.'], ['notif_admin_product_edit', 'Perubahan produk', 'Kabar saat produk diubah, dihapus, atau stoknya ditambah.'], ['notif_admin_sale', 'Penjualan baru', 'Kabar setiap kali pengguna mencatat penjualan.']];
+const DISPLAY = [['animations', 'Animasi', 'Transisi halus antar tampilan.'], ['click_sound', 'Suara klik', 'Bunyi singkat saat menekan tombol.']];
 
 function PreferensiTab() {
   const t = useT();
-  const { settings, refresh } = useAuth();
-  const keys = [...NOTIF, ...DISPLAY].map(([k]) => k);
-  const [f, setF] = useState({ ...Object.fromEntries(keys.map((k) => [k, Boolean(settings?.[k])])), language: settings?.language || 'id' });
+  const { user, settings, refresh } = useAuth();
+  const keys = [...NOTIF, ...ADMIN_NOTIF, ...DISPLAY].map(([k]) => k);
+  const [f, setF] = useState({ ...Object.fromEntries(keys.map((k) => [k, Boolean(settings?.[k] ?? k.startsWith('notif_admin_'))])), language: settings?.language || 'id' });
   const { msg, busy, run, clear } = useSubmit(async () => { await profileApi.updateSettings(f); await refresh(); return 'Pengaturan disimpan.'; });
   const group = (rows) => rows.map(([k, label, hint]) => <Switch key={k} id={k} label={t(label)} hint={t(hint)} checked={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />);
   return (
     <form onSubmit={run}>
       <Alert type={msg.type} onClose={clear}>{msg.text}</Alert>
-      <div className="card mb-16"><div className="card-title">{t('Preferensi notifikasi')}</div><div className="card-sub">{t('Pilih notifikasi yang ingin Anda terima.')}</div>{group(NOTIF)}</div>
+      {user.role !== 'admin' && <div className="card mb-16"><div className="card-title">{t('Preferensi notifikasi')}</div><div className="card-sub">{t('Pilih notifikasi yang ingin Anda terima.')}</div>{group(NOTIF)}</div>}
+      {user.role === 'admin' && <div className="card mb-16"><div className="card-title">{t('Notifikasi admin')}</div><div className="card-sub">{t('Pilih aktivitas pengguna yang ingin Anda terima sebagai notifikasi.')}</div>{group(ADMIN_NOTIF)}</div>}
       <div className="card mb-16"><div className="card-title">{t('Tampilan aplikasi')}</div><div className="card-sub">{t('Sesuaikan tampilan sesuai kenyamanan Anda.')}</div>{group(DISPLAY)}</div>
       <div className="card mb-16">
         <div className="card-title">{t('Bahasa')}</div><div className="card-sub">{t('Pilih bahasa antarmuka aplikasi.')}</div>
         <Field label={t('Bahasa aplikasi')}>
-          <select className="select" style={{ maxWidth: 320 }} value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}>
+          <Select className="select" style={{ maxWidth: 320 }} value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}>
             <option value="id">Bahasa Indonesia</option><option value="en">English</option>
-          </select>
+          </Select>
         </Field>
       </div>
       <div className="form-actions"><button className="btn btn-primary" disabled={busy}>{t('Simpan Pengaturan')}</button></div>

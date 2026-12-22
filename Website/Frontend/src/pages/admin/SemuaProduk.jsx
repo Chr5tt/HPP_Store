@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi, errorMessage, productApi } from '../../services/api';
 import useFetch from '../../hooks/useFetch';
 import Alert from '../../components/Alert';
@@ -11,12 +11,20 @@ import PageHeader from '../../components/PageHeader';
 import RowMenu from '../../components/RowMenu';
 import { rupiah } from '../../utils/format';
 import { useT } from '../../context/AuthContext';
+import { useDialog } from '../../context/DialogContext';
+import ProductIcon from '../../components/ProductIcon';
 
 export default function SemuaProduk() {
   const t = useT();
+  const { confirm } = useDialog();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [msg, setMsg] = useState({ type: 'success', text: '' });
+  const [params] = useSearchParams();
+  useEffect(() => {
+    const k = params.get('kategori'); const s = params.get('q');
+    if (k !== null || s !== null) { setCategory(k || ''); setQ(s || ''); }
+  }, [params]);
   const { data, error, loading, reload } = useFetch(() => adminApi.products(), []);
 
   const categories = useMemo(() => [...new Set((data || []).map((p) => p.category?.name).filter(Boolean))].sort(), [data]);
@@ -27,7 +35,7 @@ export default function SemuaProduk() {
   }, [data, q, category]);
 
   const remove = async (p) => {
-    if (!window.confirm(t('Hapus produk "{name}" milik {owner}? Riwayat penjualan tetap tersimpan.', { name: p.name, owner: p.User?.name || t('pengguna') }))) return;
+    if (!(await confirm(t('Hapus produk "{name}" milik {owner}? Riwayat penjualan tetap tersimpan.', { name: p.name, owner: p.User?.name || t('pengguna') }), { title: t('Hapus produk'), danger: true }))) return;
     try {
       await productApi.remove(p.id);
       setMsg({ type: 'success', text: t('Produk "{name}" dihapus.', { name: p.name }) });
@@ -56,7 +64,7 @@ export default function SemuaProduk() {
                 {rows.length === 0 && <tr><td colSpan="7" className="tbl-empty">{t('Tidak ada produk.')}</td></tr>}
                 {rows.map((p) => (
                   <tr key={p.id}>
-                    <td><Link to={`/admin/produk/${p.id}`} className="strong">{p.emoji} {p.name}</Link></td>
+                    <td><Link to={`/admin/produk/${p.id}`} className="strong pi-row"><ProductIcon name={p.emoji} size={17} />{p.name}</Link></td>
                     <td>{p.User ? <Link to={`/admin/pengguna/${p.User.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{p.User.name}</Link> : '-'}</td>
                     <td>{p.category?.name || '-'}</td>
                     <td className="num">{rupiah(p.hpp_per_portion)}</td>

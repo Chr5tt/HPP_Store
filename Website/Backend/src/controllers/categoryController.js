@@ -1,5 +1,6 @@
 'use strict';
-const { Category } = require('../models');
+const { Category, Product, sequelize } = require('../models');
+const { idParam, audit } = require('../lib/http');
 const { check } = require('../lib/validate');
 const { E } = require('../lib/errors');
 
@@ -18,4 +19,17 @@ async function create(req, res) {
   res.status(201).json({ data: row });
 }
 
-module.exports = { list, create };
+/** Khusus admin. Produk yang memakai kategori ini menjadi "Tanpa kategori"; produk dan penjualannya tidak ikut terhapus. */
+async function remove(req, res) {
+  const cat = await Category.findByPk(idParam(req));
+  if (!cat) throw E.notFound('Kategori tidak ditemukan.');
+  const affected = await sequelize.transaction(async (t) => {
+    const [n] = await Product.update({ category_id: null }, { where: { category_id: cat.id }, transaction: t });
+    await cat.destroy({ transaction: t });
+    return n;
+  });
+  await audit(req, 'category.delete', 'category', cat.id, { name: cat.name, products_affected: affected });
+  res.json({ data: { deleted: true, affected } });
+}
+
+module.exports = { list, create, remove };

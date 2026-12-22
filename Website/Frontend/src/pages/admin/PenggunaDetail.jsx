@@ -9,9 +9,12 @@ import Loading from '../../components/Loading';
 import PageHeader from '../../components/PageHeader';
 import TempPasswordModal from '../../components/TempPasswordModal';
 import { dateOnly, num, rupiah, shortDateTime } from '../../utils/format';
+import Select from '../../components/Select';
+import { useDialog } from '../../context/DialogContext';
 
 export default function PenggunaDetail() {
   const t = useT();
+  const { confirm } = useDialog();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const { user: me } = useAuth();
@@ -47,7 +50,7 @@ export default function PenggunaDetail() {
   };
 
   const reset = async () => {
-    if (!window.confirm(t('Atur ulang password {email}?', { email: u.email }))) return;
+    if (!(await confirm(t('Atur ulang password {email}? Password sementara baru akan dibuat dan sesi login lamanya berakhir.', { email: u.email }), { title: t('Reset password'), confirmText: t('Reset') }))) return;
     try {
       const r = await adminApi.resetPassword(id);
       setTemp({ email: u.email, password: r.temporary_password });
@@ -58,7 +61,7 @@ export default function PenggunaDetail() {
 
   const toggleStatus = async () => {
     const next = u.status === 'active' ? 'disabled' : 'active';
-    if (next === 'disabled' && !window.confirm(t('Nonaktifkan akun {email}? Pengguna akan langsung keluar dari semua perangkat.', { email: u.email }))) return;
+    if (next === 'disabled' && !(await confirm(t('Nonaktifkan akun {email}? Pengguna akan langsung keluar dari semua perangkat.', { email: u.email }), { title: t('Nonaktifkan akun'), danger: true, confirmText: t('Nonaktifkan') }))) return;
     try {
       await adminApi.updateUser(id, { status: next });
       setMsg({ type: 'success', text: next === 'active' ? t('Akun diaktifkan.') : t('Akun dinonaktifkan.') });
@@ -69,7 +72,7 @@ export default function PenggunaDetail() {
   };
 
   if (loading && !data) return <Loading />;
-  if (error) return <><PageHeader title={t('Profil Pengguna')} backTo="/admin/pengguna" backLabel={t('Kembali ke daftar pengguna')} /><Alert>{error}</Alert></>;
+  if (error) return <><PageHeader title={t('Profil Pengguna')} backTo="/admin/pengguna" backLabel={t('Kembali ke daftar pengguna')} /><Alert inline>{error}</Alert></>;
   if (!u || !form) return null;
   const { store, stats } = data;
   const active = u.status === 'active';
@@ -104,17 +107,17 @@ export default function PenggunaDetail() {
                 <div className="field"><label>{t('Telepon')}</label><input className="input" value={form.phone} onChange={set('phone')} /></div>
                 <div className="field">
                   <label>{t('Role')}</label>
-                  <select className="select" value={form.role} onChange={set('role')} disabled={isSelf}><option value="user">{t('Pemilik warung')}</option><option value="admin">Admin</option></select>
+                  <Select className="select" value={form.role} onChange={set('role')} disabled={isSelf}><option value="user">{t('Pemilik warung')}</option><option value="admin">Admin</option></Select>
                   {isSelf && <div className="hint">{t('Anda tidak dapat mengubah role akun sendiri.')}</div>}
                 </div>
               </div>
               <div className="field"><label>{t('Alamat')}</label><textarea className="textarea" rows="2" value={form.address} onChange={set('address')} /></div>
               <div className="field" style={{ maxWidth: 260 }}>
                 <label>{t('Status akun')}</label>
-                <select className="select" value={form.status} onChange={set('status')} disabled={isSelf}><option value="active">{t('Aktif')}</option><option value="disabled">{t('Nonaktif')}</option></select>
+                <Select className="select" value={form.status} onChange={set('status')} disabled={isSelf}><option value="active">{t('Aktif')}</option><option value="disabled">{t('Nonaktif')}</option></Select>
               </div>
               <div className="form-actions">
-                <button type="button" className="btn btn-ghost" onClick={() => { setForm({ name: u.name, email: u.email, phone: u.phone || '', address: u.address || '', role: u.role, status: u.status }); stopEditing(); }}>{t('Batal')}</button>
+                <button type="button" className="btn btn-ghost" onClick={async () => { if (!(await confirm(t('Batalkan perubahan data pengguna? Perubahan yang belum disimpan akan hilang.'), { title: t('Batalkan perubahan'), danger: true, confirmText: t('Ya, batalkan'), cancelText: t('Lanjutkan mengisi') }))) return; setForm({ name: u.name, email: u.email, phone: u.phone || '', address: u.address || '', role: u.role, status: u.status }); stopEditing(); }}>{t('Batal')}</button>
                 <button className="btn btn-primary" disabled={busy}>{busy ? t('Menyimpan...') : t('Simpan Perubahan')}</button>
               </div>
             </form>

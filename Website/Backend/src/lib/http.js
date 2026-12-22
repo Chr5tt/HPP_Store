@@ -10,10 +10,16 @@ const safeUser = (u) => ({
   must_change_password: Boolean(u.must_change_password), created_at: u.created_at, last_login_at: u.last_login_at,
 });
 
+/** Info perangkat klien: user-agent dan (bila ada) nama model perangkat dari header X-Device-Model / Sec-CH-UA-Model. */
+function clientInfo(req) {
+  const model = String(req.headers['x-device-model'] || req.headers['sec-ch-ua-model'] || '').replace(/^"|"$/g, '').trim();
+  return { user_agent: String(req.headers['user-agent'] || '').slice(0, 255), device: model.slice(0, 100) || null };
+}
+
 /** Catat audit. Kegagalan mencatat tidak boleh menggagalkan aksi yang sudah berhasil. */
 async function audit(req, action, entity = null, entityId = null, meta = null) {
   try {
-    await AuditLog.create({ user_id: req.user?.id || null, actor_email: req.user?.email || null, action, entity, entity_id: entityId, ip: (req.ip || '').slice(0, 64), meta: meta ? JSON.stringify(meta) : null });
+    await AuditLog.create({ user_id: req.user?.id || null, actor_email: req.user?.email || null, action, entity, entity_id: entityId, ip: (req.ip || '').slice(0, 64), ...clientInfo(req), meta: meta ? JSON.stringify(meta) : null });
   } catch (e) { console.error('Gagal mencatat audit:', e.message); }
 }
 
@@ -37,4 +43,4 @@ function idParam(req) {
   return Number(req.params.id);
 }
 
-module.exports = { safeUser, audit, createSession, setSessionCookie, idParam };
+module.exports = { clientInfo, safeUser, audit, createSession, setSessionCookie, idParam };

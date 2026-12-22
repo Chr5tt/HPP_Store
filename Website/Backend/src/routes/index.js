@@ -1,6 +1,7 @@
 'use strict';
 const router = require('express').Router();
 
+router.use(require('./eventRoutes'));                       // /events (SSE real-time)
 router.use(require('./publicRoutes'));                       // /health, /public/config
 router.use('/auth', require('./authRoutes'));
 router.use(require('./profileRoutes'));                      // /profile, /store, /settings

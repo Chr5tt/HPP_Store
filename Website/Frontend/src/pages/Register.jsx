@@ -15,7 +15,7 @@ export default function Register() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const closed = config && config.registration_open === false;
 
@@ -37,7 +37,7 @@ export default function Register() {
     <AuthLayout>
       <h1 className="auth-title">{t('Selamat bergabung')}</h1>
       <p className="auth-sub">{t('Kelola HPP dan penjualan warung lebih mudah.')}</p>
-      {closed && <Alert type="warning">{t('Pendaftaran sedang ditutup oleh admin.')}</Alert>}
+      {closed && <Alert inline type="warning">{t('Pendaftaran sedang ditutup oleh admin.')}</Alert>}
       <Alert>{error}</Alert>
       <form onSubmit={submit}>
         <div className="field"><label>{t('Nama lengkap')}</label><input className="input" placeholder={t('Nama pemilik warung')} required minLength={2} value={form.name} onChange={set('name')} /></div>

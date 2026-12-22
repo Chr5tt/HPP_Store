@@ -5,9 +5,12 @@ import Alert from '../../components/Alert';
 import Loading from '../../components/Loading';
 import PageHeader from '../../components/PageHeader';
 import { useT } from '../../context/AuthContext';
+import { useDialog } from '../../context/DialogContext';
+import Icon from '../../components/Icon';
 
 export default function Kategori() {
   const t = useT();
+  const { confirm } = useDialog();
   const { data, error, loading, reload } = useFetch(() => categoryApi.list(), []);
   const [name, setName] = useState('');
   const [order, setOrder] = useState('');
@@ -26,6 +29,18 @@ export default function Kategori() {
     }
   };
 
+  const remove = async (c) => {
+    const ok = await confirm(t('Hapus kategori "{name}"? Produk yang memakai kategori ini tidak ikut terhapus, tetapi kategorinya menjadi "Tanpa kategori".', { name: c.name }), { title: t('Hapus kategori'), danger: true, confirmText: t('Hapus') });
+    if (!ok) return;
+    try {
+      const res = await adminApi.deleteCategory(c.id);
+      setMsg({ type: 'success', text: res.affected ? t('Kategori "{name}" dihapus. {n} produk kini tanpa kategori.', { name: c.name, n: res.affected }) : t('Kategori "{name}" dihapus.', { name: c.name }) });
+      reload();
+    } catch (err) {
+      setMsg({ type: 'danger', text: errorMessage(err) });
+    }
+  };
+
   return (
     <>
       <PageHeader title={t('Kategori Produk')} subtitle={t('Atur kategori produk yang digunakan seluruh pengguna.')} />
@@ -38,11 +53,11 @@ export default function Kategori() {
           {data && (
             <div className="table-wrap">
               <table className="tbl">
-                <thead><tr><th>{t('Nama Kategori')}</th><th>{t('Urutan')}</th><th>{t('Status')}</th></tr></thead>
+                <thead><tr><th>{t('Nama Kategori')}</th><th>{t('Urutan')}</th><th>{t('Status')}</th><th aria-label={t('Aksi')} /></tr></thead>
                 <tbody>
-                  {data.length === 0 && <tr><td colSpan="3" className="tbl-empty">{t('Belum ada kategori.')}</td></tr>}
+                  {data.length === 0 && <tr><td colSpan="4" className="tbl-empty">{t('Belum ada kategori.')}</td></tr>}
                   {data.map((c) => (
-                    <tr key={c.id}><td className="strong">{c.name}</td><td>{c.sort_order}</td><td><span className={`pill ${c.is_active ? 'pill-good' : 'pill-muted'}`}>{c.is_active ? t('Aktif') : t('Nonaktif')}</span></td></tr>
+                    <tr key={c.id}><td className="strong">{c.name}</td><td>{c.sort_order}</td><td><span className={`pill ${c.is_active ? 'pill-good' : 'pill-muted'}`}>{c.is_active ? t('Aktif') : t('Nonaktif')}</span></td><td style={{ width: 48 }}><button type="button" className="notif-del" title={t('Hapus kategori')} aria-label={t('Hapus kategori {name}', { name: c.name })} onClick={() => remove(c)}><Icon name="trash" size={16} /></button></td></tr>
                   ))}
                 </tbody>
               </table>

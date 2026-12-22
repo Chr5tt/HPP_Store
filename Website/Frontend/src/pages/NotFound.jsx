@@ -7,7 +7,7 @@ export default function NotFound() {
     <div className="card" style={{ textAlign: 'center', padding: 56 }}>
       <h1 className="page-title">{t('Halaman tidak ditemukan')}</h1>
       <p className="page-sub mb-24">{t('Alamat yang Anda buka tidak tersedia.')}</p>
-      <Link to="/" className="btn btn-primary">{t('Kembali ke Dashboard')}</Link>
+      <Link to="/dashboard" className="btn btn-primary">{t('Kembali ke Dashboard')}</Link>
     </div>
   );
 }

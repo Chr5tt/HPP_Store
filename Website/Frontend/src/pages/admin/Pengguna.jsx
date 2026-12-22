@@ -12,11 +12,14 @@ import RowMenu from '../../components/RowMenu';
 import TempPasswordModal from '../../components/TempPasswordModal';
 import { shortDateTime } from '../../utils/format';
 import PasswordInput from '../../components/PasswordInput';
+import Select from '../../components/Select';
+import { useDialog } from '../../context/DialogContext';
 
 const NEW_USER = { name: '', email: '', phone: '', role: 'user', store_name: '', password: '' };
 
 export default function Pengguna() {
   const t = useT();
+  const { confirm, prompt } = useDialog();
   const { user: me } = useAuth();
   const [filter, setFilter] = useState({ q: '', role: '', status: '' });
   const [showForm, setShowForm] = useState(false);
@@ -48,9 +51,15 @@ export default function Pengguna() {
   };
 
   const reset = async (u) => {
-    if (!window.confirm(t('Atur ulang password {email}?', { email: u.email }))) return;
+    if (!(await confirm(t('Atur ulang password {email}? Password sementara baru akan dibuat dan sesi login lamanya berakhir.', { email: u.email }), { title: t('Reset password'), confirmText: t('Reset') }))) return;
     const r = await run(() => adminApi.resetPassword(u.id), () => t('Password {email} diatur ulang.', { email: u.email }));
     if (r) setTemp({ email: u.email, password: r.temporary_password });
+  };
+
+  const removeUser = async (u) => {
+    const typed = await prompt(t('Hapus akun {email} secara permanen? Semua produk, penjualan, dan data warungnya ikut terhapus dan tidak bisa dikembalikan.\n\nKetik HAPUS untuk melanjutkan.', { email: u.email }), { title: t('Hapus akun permanen'), danger: true, expect: 'HAPUS', placeholder: 'HAPUS', confirmText: t('Hapus akun') });
+    if (typed === null) return;
+    run(() => adminApi.deleteUser(u.id), () => t('Akun {email} dihapus.', { email: u.email }));
   };
 
   const actions = (u) => {
@@ -61,9 +70,10 @@ export default function Pengguna() {
       { divider: true },
       { label: t('Reset password'), icon: 'key', onClick: () => reset(u) },
       ...(u.id === me.id ? [] : [
-        { label: u.role === 'admin' ? t('Jadikan pemilik warung') : t('Jadikan admin'), icon: 'shield', onClick: () => window.confirm(t('Ubah role {email} menjadi {role}? Sesinya akan keluar.', { email: u.email, role: u.role === 'admin' ? t('pemilik warung') : 'admin' })) && run(() => adminApi.updateUser(u.id, { role: u.role === 'admin' ? 'user' : 'admin' }), () => t('Role {email} diubah.', { email: u.email })) },
+        { label: u.role === 'admin' ? t('Jadikan pemilik warung') : t('Jadikan admin'), icon: 'shield', onClick: async () => (await confirm(t('Ubah role {email} menjadi {role}? Sesinya akan keluar.', { email: u.email, role: u.role === 'admin' ? t('pemilik warung') : 'admin' }))) && run(() => adminApi.updateUser(u.id, { role: u.role === 'admin' ? 'user' : 'admin' }), () => t('Role {email} diubah.', { email: u.email })) },
         { divider: true },
         { label: active ? t('Nonaktifkan akun') : t('Aktifkan akun'), icon: active ? 'ban' : 'check', danger: active, onClick: () => run(() => adminApi.updateUser(u.id, { status: active ? 'disabled' : 'active' }), () => t(active ? 'Akun {email} dinonaktifkan.' : 'Akun {email} diaktifkan.', { email: u.email })) },
+        ...(u.role === 'user' ? [{ label: t('Hapus akun'), icon: 'trash', danger: true, onClick: () => removeUser(u) }] : []),
       ]),
     ];
   };
@@ -82,7 +92,7 @@ export default function Pengguna() {
             <div className="field"><label>{t('Nama')}</label><input className="input" required value={form.name} onChange={set('name')} /></div>
             <div className="field"><label>{t('Email')}</label><input type="email" className="input" required value={form.email} onChange={set('email')} /></div>
             <div className="field"><label>{t('Telepon')}</label><input className="input" value={form.phone} onChange={set('phone')} /></div>
-            <div className="field"><label>{t('Role')}</label><select className="select" value={form.role} onChange={set('role')}><option value="user">{t('Pemilik warung')}</option><option value="admin">Admin</option></select></div>
+            <div className="field"><label>{t('Role')}</label><Select className="select" value={form.role} onChange={set('role')}><option value="user">{t('Pemilik warung')}</option><option value="admin">Admin</option></Select></div>
             <div className="field"><label>{t('Nama toko')}</label><input className="input" disabled={form.role === 'admin'} value={form.store_name} onChange={set('store_name')} /></div>
             <div className="field"><label>{t('Password')}</label><PasswordInput placeholder={t('Kosong = dibuat otomatis')} value={form.password} onChange={set('password')} /></div>
           </div>

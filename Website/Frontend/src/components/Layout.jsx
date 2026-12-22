@@ -3,23 +3,17 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth, useT } from '../context/AuthContext';
 import AccountMenu from './AccountMenu';
 import Brand from './Brand';
+import GlobalSearch from './GlobalSearch';
 import Icon from './Icon';
+import { BellButton, ThemeToggle } from './TopActions';
 
 // Pengaturan dan Keluar ada di menu profil (AccountMenu), bukan di daftar ini.
 const USER_NAV = [
-  { label: 'Menu Utama', items: [['/', 'dashboard', 'Dashboard', true], ['/produk', 'box', 'Produk'], ['/kalkulator', 'calc', 'Kalkulator HPP'], ['/penjualan', 'receipt', 'Penjualan'], ['/laporan', 'chart', 'Laporan'], ['/notifikasi', 'bell', 'Notifikasi']] },
+  { label: '', items: [['/dashboard', 'dashboard', 'Dashboard'], ['/produk', 'box', 'Produk'], ['/kalkulator', 'calc', 'Kalkulator HPP'], ['/penjualan', 'receipt', 'Penjualan'], ['/laporan', 'chart', 'Laporan']] },
 ];
 const ADMIN_NAV = [
-  { label: 'Menu Utama', items: [['/', 'dashboard', 'Dashboard', true], ['/notifikasi', 'bell', 'Notifikasi']] },
-  { label: 'Administrasi', items: [['/admin/pengguna', 'users', 'Pengguna'], ['/admin/kategori', 'tag', 'Kategori'], ['/admin/broadcast', 'megaphone', 'Broadcast'], ['/admin/aplikasi', 'gear', 'App Settings'], ['/admin/audit', 'clipboard', 'Audit Log'], ['/admin/produk', 'box', 'Semua Produk']] },
-];
-
-const CRUMBS = [
-  [/^\/$/, 'Dashboard'], [/^\/produk$/, 'Daftar Produk'], [/^\/produk\/baru$/, 'Tambah Produk'], [/^\/produk\/\d+$/, 'Detail Produk'], [/^\/produk\/\d+\/ubah$/, 'Ubah Produk'],
-  [/^\/kalkulator$/, 'Kalkulator HPP'], [/^\/penjualan$/, 'Penjualan'], [/^\/laporan$/, 'Laporan'], [/^\/notifikasi$/, 'Notifikasi'], [/^\/pengaturan$/, 'Pengaturan'],
-  [/^\/admin\/pengguna$/, 'Admin – Pengguna'], [/^\/admin\/pengguna\/\d+$/, 'Admin – Profil Pengguna'], [/^\/admin\/kategori$/, 'Admin – Kategori'], [/^\/admin\/broadcast$/, 'Admin – Broadcast'],
-  [/^\/admin\/aplikasi$/, 'Admin – App Settings'], [/^\/admin\/audit$/, 'Admin – Audit Log'], [/^\/admin\/produk$/, 'Admin – Semua Produk'],
-  [/^\/admin\/produk\/\d+$/, 'Admin – Detail Produk'], [/^\/admin\/produk\/\d+\/ubah$/, 'Admin – Ubah Produk'],
+  { label: 'Menu Utama', items: [['/dashboard', 'dashboard', 'Dashboard'], ['/admin/produk', 'box', 'Semua Produk'], ['/laporan', 'chart', 'Laporan']] },
+  { label: 'Administrasi', items: [['/admin/pengguna', 'users', 'Pengguna'], ['/admin/kategori', 'tag', 'Kategori'], ['/admin/broadcast', 'megaphone', 'Broadcast'], ['/admin/aplikasi', 'gear', 'App Settings'], ['/admin/audit', 'clipboard', 'Audit Log']] },
 ];
 
 export default function Layout() {
@@ -31,7 +25,6 @@ export default function Layout() {
     try { return localStorage.getItem('hpp_sidebar_collapsed') === '1'; } catch { return false; }
   });
   const nav = user.role === 'admin' ? ADMIN_NAV : USER_NAV;
-  const crumb = (CRUMBS.find(([re]) => re.test(pathname)) || [null, ''])[1];
 
   useEffect(() => { setOpen(false); }, [pathname]);
 
@@ -49,11 +42,11 @@ export default function Layout() {
     <div className={`app${collapsed ? ' collapsed' : ''}`}>
       <div className="side-slot">
         <aside className={`sidebar${open ? ' open' : ''}`}>
-          <Brand />
+          <Brand to="/dashboard" />
           {nav.map((section, i) => (
-            <div key={section.label}>
+            <div key={section.label || i}>
               {i > 0 && <div className="nav-divider" />}
-              <div className="nav-label">{t(section.label)}</div>
+              {section.label && <div className="nav-label">{t(section.label)}</div>}
               {section.items.map(([to, icon, label, end]) => (
                 <NavLink key={to} to={to} end={end} title={t(label)} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
                   <Icon name={icon} />
@@ -64,6 +57,7 @@ export default function Layout() {
             </div>
           ))}
         </aside>
+        <div className="brand-bar"><Brand to="/dashboard" /></div>
         <button className="edge-toggle" onClick={toggleMenu} aria-label={t('Buka menu')} aria-expanded={!collapsed} title={t('Buka menu')}><Icon name="menu" size={16} /></button>
       </div>
       {open && <div className="backdrop" onClick={() => setOpen(false)} />}
@@ -72,9 +66,9 @@ export default function Layout() {
         <header className="topbar">
           <div className="flex items-center">
             <button className="menu-toggle" onClick={toggleMenu} aria-label={t('Buka menu')} aria-expanded={open || !collapsed}><Icon name="menu" /></button>
-            <span className="crumb"><span className="crumb-root">WarungKu HPP / </span><b>{t(crumb)}</b></span>
+            <GlobalSearch />
           </div>
-          <AccountMenu />
+          <div className="top-right"><ThemeToggle /><BellButton /><AccountMenu /></div>
         </header>
         <main className="content">
           {user.must_change_password && (
@@ -82,7 +76,7 @@ export default function Layout() {
               <div>{t('Password Anda masih sementara.')} <Link to="/pengaturan?tab=password">{t('Ganti password sekarang')}</Link>.</div>
             </div>
           )}
-          <Outlet />
+          <div key={pathname} className="page-anim"><Outlet /></div>
         </main>
       </div>
     </div>

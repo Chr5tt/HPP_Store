@@ -15,6 +15,8 @@ const models = {
   Notification: require('./Notification'),
   AuditLog: require('./AuditLog'),
   AppSetting: require('./AppSetting'),
+  PasswordReset: require('./PasswordReset'),
+  DeletedUser: require('./DeletedUser'),
 };
 
 require('./associations')(models);

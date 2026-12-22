@@ -8,6 +8,7 @@ module.exports = `
     name: String!
     emoji: String
     portions: Int!
+    stock: Int!
     selling_price: Float!
     total_bahan: Float
     total_biaya: Float

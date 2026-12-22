@@ -18,6 +18,8 @@ function describeFailure(err) {
 
 async function start() {
   await sequelize.authenticate();
+  require('./models');
+  await require('./config/migrate').migrate();
   await validateSchema();
   console.log(`MySQL terhubung: ${process.env.DB_NAME}@${process.env.DB_HOST || '127.0.0.1'}`);
   const app = await createApp();
@@ -27,6 +29,7 @@ async function start() {
     console.log(`Express berjalan di http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
     console.log(`Apollo GraphQL: http://localhost:${port}/graphql`);
   });
+  require('./lib/weeklySummary').startWeeklySummary();
   server.on('error', (err) => { console.error(`Server gagal listen di port ${port}: ${err.code || err.message}`); process.exit(1); });
 
   let closing = false;

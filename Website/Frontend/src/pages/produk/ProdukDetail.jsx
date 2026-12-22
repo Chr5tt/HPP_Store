@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth, useT } from '../../context/AuthContext';
 import { errorMessage, productApi, saleApi } from '../../services/api';
@@ -8,15 +8,26 @@ import Loading from '../../components/Loading';
 import MarginBadge from '../../components/MarginBadge';
 import PageHeader from '../../components/PageHeader';
 import { dateOnly, rupiah } from '../../utils/format';
+import { useDialog } from '../../context/DialogContext';
+import ProductIcon from '../../components/ProductIcon';
+import { useToast } from '../../context/ToastContext';
 
 export default function ProdukDetail() {
   const t = useT();
+  const { confirm } = useDialog();
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user.role === 'admin';
   const base = isAdmin ? '/admin/produk' : '/produk';
   const { data: p, error, loading } = useFetch(() => productApi.get(id), [id]);
+  const toast = useToast();
+  useEffect(() => {
+    if (!error) return;
+    toast.info(t('Produk tidak ditemukan atau sudah dihapus.'));
+    navigate(base, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
   const [qty, setQty] = useState('1');
   const [msg, setMsg] = useState({ type: 'success', text: '' });
 
@@ -32,12 +43,12 @@ export default function ProdukDetail() {
   };
 
   const remove = async () => {
-    if (!window.confirm(t('Hapus produk "{name}"?', { name: p.name }))) return;
+    if (!(await confirm(t('Hapus produk "{name}"? Riwayat penjualan tetap tersimpan.', { name: p.name }), { title: t('Hapus produk'), danger: true }))) return;
     try { await productApi.remove(id); navigate(base); } catch (err) { setMsg({ type: 'danger', text: errorMessage(err) }); }
   };
 
   if (loading && !p) return <Loading />;
-  if (error) return <Alert>{error}</Alert>;
+  if (error) return null;
   if (!p) return null;
 
   return (
@@ -50,7 +61,7 @@ export default function ProdukDetail() {
 
       <div className="split split-wide mb-24">
         <div className="card">
-          <div className="card-title" style={{ fontSize: 17 }}>{p.emoji} {p.name}</div>
+          <div className="card-title pi-row" style={{ fontSize: 17 }}><span className="pi-badge"><ProductIcon name={p.emoji} size={20} /></span>{p.name}</div>
           <div className="muted mt-8">Kategori: {p.category?.name || t('Tanpa kategori')} • {p.portions} porsi per produksi</div>
           {isAdmin && p.User && (
             <div className="muted mt-8">{t('Pemilik toko:')} <Link to={`/admin/pengguna/${p.User.id}`} className="strong" style={{ textDecoration: 'none' }}>{p.User.name}</Link> ({p.User.email})</div>
@@ -82,7 +93,7 @@ export default function ProdukDetail() {
             <tbody>
               {p.items.length === 0 && <tr><td colSpan="3" className="tbl-empty">{t('Belum ada komponen.')}</td></tr>}
               {p.items.map((x) => (
-                <tr key={x.id}><td className="strong">{x.kind === 'bahan' ? t('Bahan') : t('Biaya')}</td><td>{x.emoji} {x.name}</td><td className="num">{rupiah(x.amount)}</td></tr>
+                <tr key={x.id}><td className="strong">{x.kind === 'bahan' ? t('Bahan') : t('Biaya')}</td><td>{x.name}</td><td className="num">{rupiah(x.amount)}</td></tr>
               ))}
             </tbody>
           </table>

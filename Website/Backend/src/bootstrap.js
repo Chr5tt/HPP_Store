@@ -21,8 +21,9 @@ async function bootstrap() {
   await sequelize.authenticate();
   // sync() tanpa opsi hanya membuat tabel yang belum ada. Tabel dan data dari dump tidak diubah.
   await sequelize.sync();
+  await require('./config/migrate').migrate();
 
-  const defaults = ['Makanan', 'Minuman', 'Snack'];
+  const defaults = ['Makanan', 'Minuman', 'Snack', 'Fashion', 'Elektronik', 'Rumah Tangga & Kebutuhan Harian'];
   for (let i = 0; i < defaults.length; i++) {
     await Category.findOrCreate({ where: { name: defaults[i] }, defaults: { is_active: true, sort_order: i + 1 } });
   }

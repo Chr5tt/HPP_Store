@@ -46,7 +46,7 @@ async function getSettings(req, res) {
 async function updateSettings(req, res) {
   const bool = { type: 'bool' };
   const v = check(req.body, {
-    notif_orders: bool, notif_hpp: bool, notif_weekly: bool, notif_promo: bool, dark_mode: bool, animations: bool, click_sound: bool,
+    notif_admin_product_new: bool, notif_admin_product_edit: bool, notif_admin_sale: bool, notif_orders: bool, notif_hpp: bool, notif_weekly: bool, notif_promo: bool, dark_mode: bool, animations: bool, click_sound: bool,
     language: { type: 'enum', values: ['id', 'en'], label: 'Bahasa' },
   }, { partial: true });
   const [row] = await UserSetting.findOrCreate({ where: { user_id: req.user.id }, defaults: { user_id: req.user.id } });

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "WarungKu",
+    "slug": "warungku",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "automatic",
+    "splash": { "image": "./assets/logo.png", "resizeMode": "contain", "backgroundColor": "#0A5537" },
+    "android": { "package": "id.warungku.app", "adaptiveIcon": { "foregroundImage": "./assets/logo.png", "backgroundColor": "#FFF8EC" } },
+    "ios": { "bundleIdentifier": "id.warungku.app", "supportsTablet": false },
+    "plugins": ["expo-secure-store"]
+  }
+}

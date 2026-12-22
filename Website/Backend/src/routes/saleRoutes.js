@@ -8,5 +8,6 @@ const owner = [optionalAuth, requireRole('user')];
 
 router.post('/products/:id/sales', ...owner, c.create);
 router.get('/sales', ...owner, c.list);
+router.delete('/sales/:id', ...owner, c.remove);
 
 module.exports = router;
